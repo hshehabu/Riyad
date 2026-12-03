@@ -1,0 +1,38 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:just_audio_background/just_audio_background.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'app/app.dart';
+import 'core/storage/preferences_provider.dart';
+import 'features/lessons/data/datasources/lessons_asset_data_source.dart';
+import 'features/lessons/data/repositories/lessons_repository_impl.dart';
+import 'features/lessons/presentation/providers/lessons_providers.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // All needed before the first frame, and none waits for another: background playback +
+  // lock-screen controls (must precede any AudioPlayer), the preferences (theme, language,
+  // progress), and the bundled lesson catalogue.
+  final lessons = LessonsRepositoryImpl(const LessonsAssetDataSource());
+  final (_, preferences, _) = await (
+    JustAudioBackground.init(
+      androidNotificationChannelId: 'com.muhammedzain.riyad.audio',
+      androidNotificationChannelName: 'Dars playback',
+      androidNotificationOngoing: true,
+    ),
+    SharedPreferencesWithCache.create(cacheOptions: const SharedPreferencesWithCacheOptions()),
+    lessons.kutub(), // so the first frame shows the list, not a spinner
+  ).wait;
+
+  runApp(
+    ProviderScope(
+      overrides: [
+        preferencesProvider.overrideWithValue(preferences),
+        lessonsRepositoryProvider.overrideWithValue(lessons),
+      ],
+      child: const RiyadApp(),
+    ),
+  );
+}

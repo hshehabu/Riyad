@@ -1,0 +1,164 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Amharic (`am`).
+class AppLocalizationsAm extends AppLocalizations {
+  AppLocalizationsAm([String locale = 'am']) : super(locale);
+
+  @override
+  String get appTitle => 'ሪያዱ ሷሊሒን';
+
+  @override
+  String get teacher => 'ሸይኽ ሙሐመድ ዘይን ኣደም';
+
+  @override
+  String get lessons => 'ክፍሎች';
+
+  @override
+  String lessonN(int n) {
+    return 'ክፍል $n';
+  }
+
+  @override
+  String pageN(int page) {
+    return 'ገጽ $page';
+  }
+
+  @override
+  String babN(int n) {
+    return 'ባብ $n';
+  }
+
+  @override
+  String get introduction => 'መግቢያ';
+
+  @override
+  String get continueListening => 'ማዳመጥ ይቀጥሉ';
+
+  @override
+  String get searchHint => 'የክፍል ወይም የገጽ ቁጥር';
+
+  @override
+  String get noResults => 'ምንም ክፍል አልተገኘም';
+
+  @override
+  String resultsCount(int n) {
+    return '$n ተገኝቷል';
+  }
+
+  @override
+  String completedCount(int done, int total) {
+    return 'ከ$total $done ተጠናቋል';
+  }
+
+  @override
+  String minutes(int m) {
+    return '$m ደቂቃ';
+  }
+
+  @override
+  String get download => 'አውርድ';
+
+  @override
+  String get downloaded => 'ወርዷል';
+
+  @override
+  String get deleteDownload => 'ሰርዝ';
+
+  @override
+  String deleteDownloadQuestion(String mb) {
+    return 'የወረደውን ድምፅ ($mb ሜ.ባ) ይሰርዙ? አሁንም በኢንተርኔት ማዳመጥ ይችላሉ።';
+  }
+
+  @override
+  String get downloadFailed => 'ማውረድ አልተሳካም። ግንኙነትዎን ያረጋግጡ።';
+
+  @override
+  String get playbackFailed => 'ይህን ክፍል ማጫወት አልተቻለም። ግንኙነትዎን ያረጋግጡ ወይም ያውርዱት።';
+
+  @override
+  String get retry => 'እንደገና ሞክር';
+
+  @override
+  String get speed => 'ፍጥነት';
+
+  @override
+  String get previousLesson => 'ያለፈው ክፍል';
+
+  @override
+  String get nextLesson => 'ቀጣይ ክፍል';
+
+  @override
+  String get back10 => '10 ሰከንድ ወደኋላ';
+
+  @override
+  String get forward10 => '10 ሰከንድ ወደፊት';
+
+  @override
+  String get goToStartPage => 'የክፍሉ መጀመሪያ';
+
+  @override
+  String get settings => 'ማስተካከያ';
+
+  @override
+  String get language => 'ቋንቋ';
+
+  @override
+  String get systemLanguage => 'የስልኩ ቋንቋ';
+
+  @override
+  String get appearance => 'ገጽታ';
+
+  @override
+  String get themeSystem => 'ራስ-ሰር';
+
+  @override
+  String get themeLight => 'ብሩህ';
+
+  @override
+  String get themeSepia => 'ወረቀት';
+
+  @override
+  String get themeDark => 'ጨለማ';
+
+  @override
+  String megabytes(String mb) {
+    return '$mb ሜ.ባ';
+  }
+
+  @override
+  String storageUsed(String mb) {
+    return 'የወረዱ፦ $mb ሜ.ባ';
+  }
+
+  @override
+  String get viewKutub => 'ኪታቦች';
+
+  @override
+  String get viewAll => 'ሁሉም ክፍሎች';
+
+  @override
+  String lessonsInKitab(int n) {
+    return '$n ክፍሎች';
+  }
+
+  @override
+  String get notTaughtYet => 'በቅርቡ';
+
+  @override
+  String get nowPlaying => 'እየተደመጠ ነው';
+
+  @override
+  String get paused => 'ቆሟል';
+
+  @override
+  String kitabN(int n) {
+    return 'ኪታብ $n';
+  }
+
+  @override
+  String get downloads => 'የወረዱ';
+}

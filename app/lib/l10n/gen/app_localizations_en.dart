@@ -1,0 +1,165 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for English (`en`).
+class AppLocalizationsEn extends AppLocalizations {
+  AppLocalizationsEn([String locale = 'en']) : super(locale);
+
+  @override
+  String get appTitle => 'Riyad us-Saliheen';
+
+  @override
+  String get teacher => 'Sheikh Muhammed Zain Adam';
+
+  @override
+  String get lessons => 'Lessons';
+
+  @override
+  String lessonN(int n) {
+    return 'Lesson $n';
+  }
+
+  @override
+  String pageN(int page) {
+    return 'Page $page';
+  }
+
+  @override
+  String babN(int n) {
+    return 'Bab $n';
+  }
+
+  @override
+  String get introduction => 'Introduction';
+
+  @override
+  String get continueListening => 'Continue listening';
+
+  @override
+  String get searchHint => 'Lesson or page number';
+
+  @override
+  String get noResults => 'No lessons found';
+
+  @override
+  String resultsCount(int n) {
+    return '$n found';
+  }
+
+  @override
+  String completedCount(int done, int total) {
+    return '$done of $total completed';
+  }
+
+  @override
+  String minutes(int m) {
+    return '$m min';
+  }
+
+  @override
+  String get download => 'Download';
+
+  @override
+  String get downloaded => 'Downloaded';
+
+  @override
+  String get deleteDownload => 'Delete';
+
+  @override
+  String deleteDownloadQuestion(String mb) {
+    return 'Delete the downloaded audio ($mb MB)? You can still stream it.';
+  }
+
+  @override
+  String get downloadFailed => 'Download failed. Check your connection.';
+
+  @override
+  String get playbackFailed =>
+      'Could not play this lesson. Check your connection or download it.';
+
+  @override
+  String get retry => 'Retry';
+
+  @override
+  String get speed => 'Speed';
+
+  @override
+  String get previousLesson => 'Previous lesson';
+
+  @override
+  String get nextLesson => 'Next lesson';
+
+  @override
+  String get back10 => 'Back 10 seconds';
+
+  @override
+  String get forward10 => 'Forward 10 seconds';
+
+  @override
+  String get goToStartPage => 'Lesson start';
+
+  @override
+  String get settings => 'Settings';
+
+  @override
+  String get language => 'Language';
+
+  @override
+  String get systemLanguage => 'Phone language';
+
+  @override
+  String get appearance => 'Appearance';
+
+  @override
+  String get themeSystem => 'Auto';
+
+  @override
+  String get themeLight => 'Light';
+
+  @override
+  String get themeSepia => 'Paper';
+
+  @override
+  String get themeDark => 'Dark';
+
+  @override
+  String megabytes(String mb) {
+    return '$mb MB';
+  }
+
+  @override
+  String storageUsed(String mb) {
+    return 'Downloads: $mb MB';
+  }
+
+  @override
+  String get viewKutub => 'Books';
+
+  @override
+  String get viewAll => 'All lessons';
+
+  @override
+  String lessonsInKitab(int n) {
+    return '$n lessons';
+  }
+
+  @override
+  String get notTaughtYet => 'Coming soon';
+
+  @override
+  String get nowPlaying => 'Now playing';
+
+  @override
+  String get paused => 'Paused';
+
+  @override
+  String kitabN(int n) {
+    return 'Book $n';
+  }
+
+  @override
+  String get downloads => 'Downloads';
+}

@@ -1,0 +1,12 @@
+# Media stays outside the repo (C:\Users\Admin\Music\رياض الصالحين): audio, encoded lessons, Telegram export
+*.mp3
+*.mp4
+*.opus
+result.json
+out/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

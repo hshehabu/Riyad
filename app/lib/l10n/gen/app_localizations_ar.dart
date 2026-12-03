@@ -1,0 +1,165 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Arabic (`ar`).
+class AppLocalizationsAr extends AppLocalizations {
+  AppLocalizationsAr([String locale = 'ar']) : super(locale);
+
+  @override
+  String get appTitle => 'رياض الصالحين';
+
+  @override
+  String get teacher => 'الشيخ محمد زين بن آدم الحبشي';
+
+  @override
+  String get lessons => 'الدروس';
+
+  @override
+  String lessonN(int n) {
+    return 'الدرس $n';
+  }
+
+  @override
+  String pageN(int page) {
+    return 'صفحة $page';
+  }
+
+  @override
+  String babN(int n) {
+    return 'باب $n';
+  }
+
+  @override
+  String get introduction => 'المقدمة';
+
+  @override
+  String get continueListening => 'متابعة الاستماع';
+
+  @override
+  String get searchHint => 'رقم الدرس أو الصفحة';
+
+  @override
+  String get noResults => 'لا توجد دروس';
+
+  @override
+  String resultsCount(int n) {
+    return '$n نتيجة';
+  }
+
+  @override
+  String completedCount(int done, int total) {
+    return 'أُكمل $done من $total';
+  }
+
+  @override
+  String minutes(int m) {
+    return '$m دقيقة';
+  }
+
+  @override
+  String get download => 'تحميل';
+
+  @override
+  String get downloaded => 'تم التحميل';
+
+  @override
+  String get deleteDownload => 'حذف';
+
+  @override
+  String deleteDownloadQuestion(String mb) {
+    return 'حذف الصوت المحمّل ($mb م.ب)؟ يمكنك الاستماع عبر الإنترنت.';
+  }
+
+  @override
+  String get downloadFailed => 'فشل التحميل. تحقق من الاتصال.';
+
+  @override
+  String get playbackFailed =>
+      'تعذر تشغيل هذا الدرس. تحقق من الاتصال أو قم بتحميله.';
+
+  @override
+  String get retry => 'إعادة المحاولة';
+
+  @override
+  String get speed => 'السرعة';
+
+  @override
+  String get previousLesson => 'الدرس السابق';
+
+  @override
+  String get nextLesson => 'الدرس التالي';
+
+  @override
+  String get back10 => 'رجوع 10 ثوانٍ';
+
+  @override
+  String get forward10 => 'تقديم 10 ثوانٍ';
+
+  @override
+  String get goToStartPage => 'بداية الدرس';
+
+  @override
+  String get settings => 'الإعدادات';
+
+  @override
+  String get language => 'اللغة';
+
+  @override
+  String get systemLanguage => 'لغة الهاتف';
+
+  @override
+  String get appearance => 'المظهر';
+
+  @override
+  String get themeSystem => 'تلقائي';
+
+  @override
+  String get themeLight => 'فاتح';
+
+  @override
+  String get themeSepia => 'ورقي';
+
+  @override
+  String get themeDark => 'داكن';
+
+  @override
+  String megabytes(String mb) {
+    return '$mb م.ب';
+  }
+
+  @override
+  String storageUsed(String mb) {
+    return 'التحميلات: $mb م.ب';
+  }
+
+  @override
+  String get viewKutub => 'الكتب';
+
+  @override
+  String get viewAll => 'كل الدروس';
+
+  @override
+  String lessonsInKitab(int n) {
+    return 'الدروس: $n';
+  }
+
+  @override
+  String get notTaughtYet => 'قريبًا';
+
+  @override
+  String get nowPlaying => 'قيد الاستماع';
+
+  @override
+  String get paused => 'متوقف';
+
+  @override
+  String kitabN(int n) {
+    return 'الكتاب $n';
+  }
+
+  @override
+  String get downloads => 'التحميلات';
+}

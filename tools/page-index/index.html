@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Start Page Index</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+  :root { --bg:#f6f4ef; --panel:#fff; --ink:#1d1d1b; --muted:#77736a; --line:#e2ded4;
+          --accent:#0f6e56; --accent-soft:#e3f1ec; --warn:#b45309; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.4 system-ui, sans-serif; background:var(--bg); color:var(--ink);
+         display:grid; grid-template-columns: 250px 1fr; height:100vh; overflow:hidden; }
+  aside { background:var(--panel); border-right:1px solid var(--line); display:flex; flex-direction:column; min-height:0; }
+  aside header { padding:12px; border-bottom:1px solid var(--line); }
+  .bar { height:6px; background:var(--line); border-radius:3px; overflow:hidden; margin-top:6px; }
+  .bar > div { height:100%; background:var(--accent); width:0; }
+  #list { overflow-y:auto; flex:1; }
+  .item { display:flex; justify-content:space-between; padding:6px 12px; cursor:pointer; border-bottom:1px solid #f1eee7; }
+  .item:hover { background:#faf8f3; }
+  .item.cur { background:var(--accent-soft); font-weight:600; }
+  .item .pg { color:var(--muted); font-variant-numeric: tabular-nums; }
+  .item.done .pg { color:var(--accent); }
+  main { display:flex; flex-direction:column; min-height:0; }
+  .top { display:flex; flex-wrap:wrap; gap:10px; align-items:center; padding:10px 14px;
+         background:var(--panel); border-bottom:1px solid var(--line); }
+  .top h2 { margin:0; font-size:17px; }
+  .hint { color:var(--warn); font-size:13px; }
+  audio { height:34px; flex:1; min-width:280px; }
+  button, select, input { font:inherit; padding:5px 10px; border:1px solid var(--line); border-radius:6px; background:#fff; color:var(--ink); }
+  button:hover { border-color:var(--muted); }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
+  #pageNo { width:70px; text-align:center; }
+  .viewer { flex:1; overflow:auto; display:flex; justify-content:center; align-items:flex-start; padding:14px; }
+  canvas { background:#fff; box-shadow:0 1px 6px rgba(0,0,0,.15); }
+  .keys { color:var(--muted); font-size:12px; padding:6px 14px; border-top:1px solid var(--line); background:var(--panel); }
+  kbd { border:1px solid var(--line); border-bottom-width:2px; border-radius:4px; padding:0 4px; font-size:11px; background:#fff; }
+  .saved { color:var(--accent); font-weight:600; }
+</style>
+</head>
+<body>
+<aside>
+  <header>
+    <strong id="progress">0 / 0</strong> lessons verified
+    <div class="bar"><div id="bar"></div></div>
+    <label style="display:block;margin-top:8px;color:var(--muted)">
+      <input type="checkbox" id="onlyTodo"> show unset only
+    </label>
+  </header>
+  <div id="list"></div>
+</aside>
+
+<main>
+  <div class="top">
+    <h2 id="title">Lesson –</h2>
+    <span id="hadith" class="hint"></span>
+    <span id="status"></span>
+  </div>
+  <div class="top">
+    <audio id="audio" controls preload="metadata"></audio>
+    <select id="rate" title="Playback speed">
+      <option>1</option><option>1.25</option><option selected>1.5</option><option>2</option>
+    </select>
+  </div>
+  <div class="top">
+    <button id="next">← Next page</button>
+    <input id="pageNo" type="number" min="1"> <span id="pageCount" style="color:var(--muted)"></span>
+    <button id="prev">Previous page →</button>
+    <button id="zoomOut">−</button><button id="zoomIn">+</button>
+    <span style="flex:1"></span>
+    <button id="clear">Clear</button>
+    <button id="save" class="primary">Set start page &amp; next lesson ⏎</button>
+  </div>
+  <div class="viewer" id="viewer"><canvas id="canvas"></canvas></div>
+  <div class="keys">
+    <kbd>←</kbd> next page · <kbd>→</kbd> previous page (Arabic book order) ·
+    <kbd>Enter</kbd> save &amp; next lesson · <kbd>Space</kbd> play/pause ·
+    <kbd>J</kbd>/<kbd>L</kbd> −/+ 10 s · <kbd>[</kbd>/<kbd>]</kbd> previous/next lesson
+  </div>
+</main>
+
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc =
+  'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+const $ = (id) => document.getElementById(id);
+const audio = $('audio'), canvas = $('canvas');
+let pdf, lessons = [], pages = {}, auto = {}, idx = 0, page = 1, zoom = 1, renderTask = null;
+
+async function api(path, body) {
+  const r = await fetch(path, body ? { method: 'POST', body: JSON.stringify(body) } : {});
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+
+// Guess the start page from the nearest lessons already done (start pages only go forward).
+function suggest(lesson) {
+  if (pages[lesson]) return pages[lesson];
+  if (auto[lesson]) return auto[lesson];      // computed from captions + PDF index
+  const done = Object.keys(pages).map(Number).sort((a, b) => a - b);
+  const before = done.filter((n) => n < lesson).pop();
+  const after = done.find((n) => n > lesson);
+  if (before && after) {
+    const t = (lesson - before) / (after - before);
+    return Math.round(pages[before] + t * (pages[after] - pages[before]));
+  }
+  if (before) return pages[before] + Math.max(1, Math.round((lesson - before) * 1.4));
+  return 1;
+}
+
+async function render() {
+  page = Math.min(Math.max(1, page), pdf.numPages);
+  $('pageNo').value = page;
+  const p = await pdf.getPage(page);
+  const viewer = $('viewer');
+  const base = p.getViewport({ scale: 1 });
+  const fit = (viewer.clientHeight - 28) / base.height;
+  const vp = p.getViewport({ scale: fit * zoom * devicePixelRatio });
+  canvas.width = vp.width; canvas.height = vp.height;
+  canvas.style.width = vp.width / devicePixelRatio + 'px';
+  canvas.style.height = vp.height / devicePixelRatio + 'px';
+  if (renderTask) renderTask.cancel();
+  renderTask = p.render({ canvasContext: canvas.getContext('2d'), viewport: vp });
+  try { await renderTask.promise; } catch (_) { /* cancelled by a newer render */ }
+}
+
+function drawList() {
+  const todo = $('onlyTodo').checked;
+  $('list').innerHTML = lessons.map((l, i) => {
+    if (todo && pages[l.lesson] && i !== idx) return '';
+    const done = pages[l.lesson];
+    return `<div class="item ${done ? 'done' : ''} ${i === idx ? 'cur' : ''}" data-i="${i}">
+      <span>Lesson ${l.lesson}</span><span class="pg">${done ? 'p. ' + done : auto[l.lesson] ? 'p. ' + auto[l.lesson] + ' ?' : '—'}</span></div>`;
+  }).join('');
+  const n = Object.keys(pages).length;
+  $('progress').textContent = `${n} / ${lessons.length}`;
+  $('bar').style.width = (100 * n / lessons.length) + '%';
+  const cur = $('list').querySelector('.cur');
+  if (cur) cur.scrollIntoView({ block: 'nearest' });
+}
+
+function open(i, autoplay = true) {
+  idx = Math.min(Math.max(0, i), lessons.length - 1);
+  const l = lessons[idx];
+  $('title').textContent = `Lesson ${l.lesson}`;
+  $('hadith').textContent = l.hadith ? `Hadith ${l.hadith[0]}–${l.hadith[1]}` : '';
+  $('status').innerHTML = pages[l.lesson] ? `<span class="saved">verified: page ${pages[l.lesson]}</span>`
+    : auto[l.lesson] ? `automatic page ${auto[l.lesson]} (not verified)` : 'suggested page';
+  audio.src = '/audio/' + l.lesson;
+  audio.playbackRate = +$('rate').value;
+  if (autoplay) audio.play().catch(() => {});
+  page = suggest(l.lesson);
+  render();
+  drawList();
+  try { localStorage.setItem('pi-idx', idx); } catch (_) {}
+}
+
+async function setPage(value) {
+  const l = lessons[idx];
+  const res = await api('/api/pages', { lesson: l.lesson, page: value });
+  if (value == null) delete pages[l.lesson]; else pages[l.lesson] = value;
+  return res;
+}
+
+async function saveAndNext() {
+  await setPage(page);
+  // jump to the next lesson that still has no page
+  let j = idx + 1;
+  while (j < lessons.length && pages[lessons[j].lesson]) j++;
+  open(j < lessons.length ? j : idx + 1);
+}
+
+$('next').onclick = () => { page++; render(); };
+$('prev').onclick = () => { page--; render(); };
+$('pageNo').onchange = (e) => { page = +e.target.value; render(); };
+$('zoomIn').onclick = () => { zoom *= 1.2; render(); };
+$('zoomOut').onclick = () => { zoom /= 1.2; render(); };
+$('rate').onchange = (e) => { audio.playbackRate = +e.target.value; };
+$('save').onclick = saveAndNext;
+$('clear').onclick = async () => { await setPage(null); open(idx, false); };
+$('onlyTodo').onchange = drawList;
+$('list').onclick = (e) => { const it = e.target.closest('.item'); if (it) open(+it.dataset.i); };
+audio.onloadedmetadata = () => { audio.playbackRate = +$('rate').value; };
+window.onresize = () => render();
+
+document.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT' && e.target.type === 'number' && e.key !== 'Enter') return;
+  const k = e.key;
+  if (k === 'ArrowLeft') { page++; render(); }
+  else if (k === 'ArrowRight') { page--; render(); }
+  else if (k === 'Enter') { if (e.target.id === 'pageNo') { page = +e.target.value; render(); e.target.blur(); } else saveAndNext(); }
+  else if (k === ' ') { audio.paused ? audio.play() : audio.pause(); }
+  else if (k === 'j' || k === 'J') audio.currentTime = Math.max(0, audio.currentTime - 10);
+  else if (k === 'l' || k === 'L') audio.currentTime += 10;
+  else if (k === '[') open(idx - 1);
+  else if (k === ']') open(idx + 1);
+  else return;
+  e.preventDefault();
+});
+
+(async () => {
+  $('status').textContent = 'loading book…';
+  [lessons, pages, auto, pdf] = await Promise.all([
+    api('/api/lessons'), api('/api/pages'), api('/api/auto'), pdfjsLib.getDocument('/book.pdf').promise,
+  ]);
+  $('pageCount').textContent = '/ ' + pdf.numPages;
+  let remembered = null;
+  try { remembered = localStorage.getItem('pi-idx'); } catch (_) {}
+  const firstTodo = lessons.findIndex((l) => !pages[l.lesson]);
+  open(remembered != null ? +remembered : Math.max(0, firstTodo), false);
+})().catch((e) => { $('status').textContent = 'Error: ' + e.message; });
+</script>
+</body>
+</html>

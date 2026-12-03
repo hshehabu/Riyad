@@ -1,0 +1,127 @@
+{
+  "@@locale": "en",
+  "appTitle": "Riyad us-Saliheen",
+  "teacher": "Sheikh Muhammed Zain Adam",
+  "lessons": "Lessons",
+  "lessonN": "Lesson {n}",
+  "@lessonN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "pageN": "Page {page}",
+  "@pageN": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "babN": "Bab {n}",
+  "@babN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "introduction": "Introduction",
+  "continueListening": "Continue listening",
+  "searchHint": "Lesson or page number",
+  "noResults": "No lessons found",
+  "resultsCount": "{n} found",
+  "@resultsCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "completedCount": "{done} of {total} completed",
+  "@completedCount": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "minutes": "{m} min",
+  "@minutes": {
+    "placeholders": {
+      "m": {
+        "type": "int"
+      }
+    }
+  },
+  "download": "Download",
+  "downloaded": "Downloaded",
+  "deleteDownload": "Delete",
+  "deleteDownloadQuestion": "Delete the downloaded audio ({mb} MB)? You can still stream it.",
+  "@deleteDownloadQuestion": {
+    "placeholders": {
+      "mb": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadFailed": "Download failed. Check your connection.",
+  "playbackFailed": "Could not play this lesson. Check your connection or download it.",
+  "retry": "Retry",
+  "speed": "Speed",
+  "previousLesson": "Previous lesson",
+  "nextLesson": "Next lesson",
+  "back10": "Back 10 seconds",
+  "forward10": "Forward 10 seconds",
+  "goToStartPage": "Lesson start",
+  "settings": "Settings",
+  "language": "Language",
+  "systemLanguage": "Phone language",
+  "appearance": "Appearance",
+  "themeSystem": "Auto",
+  "themeLight": "Light",
+  "themeSepia": "Paper",
+  "themeDark": "Dark",
+  "megabytes": "{mb} MB",
+  "@megabytes": {
+    "placeholders": {
+      "mb": {
+        "type": "String"
+      }
+    }
+  },
+  "storageUsed": "Downloads: {mb} MB",
+  "@storageUsed": {
+    "placeholders": {
+      "mb": {
+        "type": "String"
+      }
+    }
+  },
+  "viewKutub": "Books",
+  "viewAll": "All lessons",
+  "lessonsInKitab": "{n} lessons",
+  "notTaughtYet": "Coming soon",
+  "@lessonsInKitab": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "nowPlaying": "Now playing",
+  "paused": "Paused",
+  "kitabN": "Book {n}",
+  "@kitabN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "downloads": "Downloads"
+}
