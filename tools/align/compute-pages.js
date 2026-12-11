@@ -4,7 +4,7 @@
 //   lesson_hadith.json     lesson -> Telegram post id + caption hadith range   (tools/align/align-telegram.js)
 //   bab_pages.txt          bab number -> page, from the PDF's own index (pp. 535-552)
 //   page_first_hadith.txt  page -> first hadith that starts on it, read from the scans
-//   ../result.json         Telegram export (captions list the bab numbers each lesson covers)
+//   <media>/result2.json   Telegram export (EXPORT=... to use another) (captions list the bab numbers each lesson covers)
 //
 // Why babs: caption HADITH numbers follow a different edition (drift 0 -> +8..10 vs this PDF),
 // but caption BAB numbers match this PDF. So:
@@ -33,7 +33,7 @@ const firstOnOrAfter = (page) => { const r = pageFirst.find(([pg]) => pg >= page
 
 // Captions
 const MEDIA = process.env.RIYAD_MEDIA || 'C:/Users/Admin/Music/رياض الصالحين';   // Telegram export lives with the media
-const exp = JSON.parse(fs.readFileSync(path.join(MEDIA, 'result.json'), 'utf8'));
+const exp = JSON.parse(fs.readFileSync(path.join(MEDIA, process.env.EXPORT || 'result2.json'), 'utf8'));
 const byId = new Map(exp.messages.map((m) => [m.id, m]));
 const text = (m) => strip(lat(typeof m.text === 'string' ? m.text : (m.text || []).map((t) => (typeof t === 'string' ? t : t.text)).join('')));
 

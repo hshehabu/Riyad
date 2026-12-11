@@ -8,7 +8,7 @@ for(const m of d.messages){
   const t=lat(txt(m)), title=lat((m.title||'')+' '+(m.file_name||''));
   if(!/ሪያዱ|ሪያድ|رياض/.test(t+title)) continue;
   const part=(t.match(/ክፍል\s*[:：-]*\s*(\d+)/)||t.match(/الصالحين[^\n]*?-\s*0*(\d+)/)||[])[1];
-  const h=t.match(/(?:ሐዲስ|ሐዲሥ|ሀዲስ)\s*ቁጥር\s*[:：-]*\s*(\d+)(?:\s*[-–_]\s*(\d+))?/)||t.match(/رقم\s*الحديث\s*[:：-]*\s*(\d+)(?:\s*[-–_]\s*(\d+))?/);
+  const h=t.match(/(?:ሐዲስ|ሐዲሥ|ሀዲስ)\s*ቁጥር\s*[:：-]*\s*(\d+)(?:\s*[-–—_]\s*(\d+))?/)||t.match(/رقم\s*الحديث\s*[:：-]*\s*(\d+)(?:\s*[-–—_]\s*(\d+))?/);
   let h1=h?+h[1]:null,h2=h&&h[2]?+h[2]:null;
   if(h1&&h2&&h2<h1&&String(h2).length<String(h1).length){ /* e.g. 579-5 typo */ h2=null; }
   // RTL captions sometimes write the range reversed (١١-٨)

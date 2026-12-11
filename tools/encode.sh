@@ -6,7 +6,7 @@
 #
 # Output (next to Audio/, never touches the originals):
 #   out/sample/    test clips:  <lesson>_<variant>.<ext>
-#   out/lessons/   001.mp4 ... 355.mp4   Opus 16k mono in MP4 (faststart) - one file for iOS + Android
+#   out/lessons/   001.mp4 ... 370.mp4   Opus 16k mono in MP4 (faststart) - one file for iOS + Android
 #   out/manifest.json   [{lesson, file, duration_s, bytes, page}]   (page filled in later, step 3)
 
 set -euo pipefail
