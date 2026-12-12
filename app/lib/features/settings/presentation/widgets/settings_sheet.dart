@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/theme/app_palette.dart';
 import '../../../../core/utils/format.dart';
+import '../../../../core/widgets/pull_down_to_close.dart';
 import '../../../../l10n/gen/app_localizations.dart';
 import '../../../downloads/presentation/downloads_providers.dart';
 import '../../domain/entities/app_settings.dart';
@@ -12,6 +13,9 @@ Future<void> showSettingsSheet(BuildContext context) => showModalBottomSheet<voi
   context: context,
   showDragHandle: true,
   isScrollControlled: true,
+  useSafeArea: true, // never under the status bar
+  // Landscape: leave the top of the screen visible, so it reads as a sheet.
+  constraints: BoxConstraints(maxWidth: 560, maxHeight: MediaQuery.sizeOf(context).height * 0.88),
   builder: (_) => const _SettingsSheet(),
 );
 
@@ -36,86 +40,92 @@ class _SettingsSheet extends ConsumerWidget {
     final ctrl = ref.read(settingsProvider.notifier);
     ref.watch(downloadsProvider); // refresh the storage figure when downloads change
     final bytes = ref.read(downloadsProvider.notifier).totalBytes;
+    // Landscape: languages and themes each fit on one row, so most of it shows without scrolling.
+    final wide = MediaQuery.orientationOf(context) == Orientation.landscape;
+    final gap = SizedBox(height: wide ? 16 : 24);
 
     return SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              t.settings,
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: p.title),
-            ),
-            const SizedBox(height: 20),
-            _Label(icon: Icons.translate_rounded, text: t.language),
-            GridView.count(
-              crossAxisCount: 2,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: 8,
-              crossAxisSpacing: 8,
-              childAspectRatio: 3.6,
-              children: [
-                _Choice(
-                  label: t.systemLanguage,
-                  icon: Icons.smartphone_rounded,
-                  selected: settings.languageCode == null,
-                  onTap: () => _pickLanguage(context, ctrl, null),
-                ),
-                for (final code in AppSettings.supportedLanguages)
-                  _Choice(
-                    label: _languageNames[code]!,
-                    selected: settings.languageCode == code,
-                    onTap: () => _pickLanguage(context, ctrl, code),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 24),
-            _Label(icon: Icons.palette_outlined, text: t.appearance),
-            Row(
-              children: [
-                for (final (i, (pref, label)) in [
-                  (ThemePreference.system, t.themeSystem),
-                  (ThemePreference.light, t.themeLight),
-                  (ThemePreference.sepia, t.themeSepia),
-                  (ThemePreference.dark, t.themeDark),
-                ].indexed) ...[
-                  if (i > 0) const SizedBox(width: 10),
-                  Expanded(
-                    child: _ThemeSwatch(
-                      preference: pref,
-                      label: label,
-                      selected: settings.theme == pref,
-                      onTap: () => ctrl.setTheme(pref),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-            const SizedBox(height: 24),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              decoration: BoxDecoration(
-                color: p.controlSurface,
-                borderRadius: BorderRadius.circular(AppPalette.sheetRadius),
-                border: Border.all(color: p.border),
+      child: PullDownToClose(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                t.settings,
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: p.title),
               ),
-              child: Row(
+              SizedBox(height: wide ? 14 : 20),
+              _Label(icon: Icons.translate_rounded, text: t.language),
+              GridView.count(
+                crossAxisCount: wide ? 4 : 2,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                mainAxisSpacing: 8,
+                crossAxisSpacing: 8,
+                childAspectRatio: wide ? 3.0 : 3.6,
                 children: [
-                  Icon(Icons.download_done_rounded, size: 20, color: p.primary),
-                  const SizedBox(width: 10),
-                  Text(t.downloads, style: TextStyle(fontSize: 14, color: p.body)),
-                  const Spacer(),
-                  Text(
-                    t.megabytes(formatMegabytes(bytes)),
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: p.title),
+                  _Choice(
+                    label: t.systemLanguage,
+                    icon: Icons.smartphone_rounded,
+                    selected: settings.languageCode == null,
+                    onTap: () => _pickLanguage(context, ctrl, null),
                   ),
+                  for (final code in AppSettings.supportedLanguages)
+                    _Choice(
+                      label: _languageNames[code]!,
+                      selected: settings.languageCode == code,
+                      onTap: () => _pickLanguage(context, ctrl, code),
+                    ),
                 ],
               ),
-            ),
-          ],
+              gap,
+              _Label(icon: Icons.palette_outlined, text: t.appearance),
+              Row(
+                children: [
+                  for (final (i, (pref, label)) in [
+                    (ThemePreference.system, t.themeSystem),
+                    (ThemePreference.light, t.themeLight),
+                    (ThemePreference.sepia, t.themeSepia),
+                    (ThemePreference.dark, t.themeDark),
+                  ].indexed) ...[
+                    if (i > 0) const SizedBox(width: 10),
+                    Expanded(
+                      child: _ThemeSwatch(
+                        preference: pref,
+                        label: label,
+                        selected: settings.theme == pref,
+                        aspectRatio: wide ? 2.0 : 0.85,
+                        onTap: () => ctrl.setTheme(pref),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              gap,
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                decoration: BoxDecoration(
+                  color: p.controlSurface,
+                  borderRadius: BorderRadius.circular(AppPalette.sheetRadius),
+                  border: Border.all(color: p.border),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.download_done_rounded, size: 20, color: p.primary),
+                    const SizedBox(width: 10),
+                    Text(t.downloads, style: TextStyle(fontSize: 14, color: p.body)),
+                    const Spacer(),
+                    Text(
+                      t.megabytes(formatMegabytes(bytes)),
+                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: p.title),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -193,12 +203,19 @@ class _Choice extends StatelessWidget {
 /// A tiny page in the theme's own colours, so no one needs to know what a name means.
 /// "Auto" is half light, half dark.
 class _ThemeSwatch extends StatelessWidget {
-  const _ThemeSwatch({required this.preference, required this.label, required this.selected, required this.onTap});
+  const _ThemeSwatch({
+    required this.preference,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.aspectRatio = 0.85,
+  });
 
   final ThemePreference preference;
   final String label;
   final bool selected;
   final VoidCallback onTap;
+  final double aspectRatio;
 
   @override
   Widget build(BuildContext context) {
@@ -220,7 +237,7 @@ class _ThemeSwatch extends StatelessWidget {
       child: Column(
         children: [
           AspectRatio(
-            aspectRatio: 0.85,
+            aspectRatio: aspectRatio,
             child: Container(
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(12),

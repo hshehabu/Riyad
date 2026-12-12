@@ -35,25 +35,38 @@ class DownloadsController extends AsyncNotifier<Map<int, DownloadStatus>> {
 
   /// Throws on network errors (not on cancel) so the UI can tell the student.
   Future<void> download(Lesson lesson) async {
-    if (_running.containsKey(lesson.number) || localPath(lesson.number) != null) return;
-    _set(lesson.number, const Downloading(0));
-    final task = _running[lesson.number] = _repo.download(
-      lesson,
-      onProgress: (p) => _set(lesson.number, Downloading(p)),
-    );
+    final n = lesson.number;
+    if (_running.containsKey(n) || localPath(n) != null) return;
+    _set(n, const Downloading(0));
+    late final DownloadTask task;
+    // Only the task still registered may change the status: progress that arrives
+    // after a cancel must not bring the progress ring back.
+    bool current() => identical(_running[n], task);
+    task = _repo.download(lesson, onProgress: (p) => current() ? _set(n, Downloading(p)) : null);
+    _running[n] = task;
     try {
-      _set(lesson.number, Downloaded(await task.done));
+      final path = await task.done;
+      if (current()) {
+        _set(n, Downloaded(path));
+      } else {
+        await _repo.delete(path); // finished just as it was cancelled
+      }
     } on DownloadCancelled {
-      _set(lesson.number, const NotDownloaded());
+      // cancel() already reset the status
     } catch (_) {
-      _set(lesson.number, const NotDownloaded());
+      if (!current()) return;
+      _set(n, const NotDownloaded());
       rethrow;
     } finally {
-      _running.remove(lesson.number);
+      if (current()) _running.remove(n);
     }
   }
 
-  void cancel(int lesson) => _running[lesson]?.cancel();
+  /// Stop and discard a download at once, even one that is stuck waiting for the network.
+  void cancel(int lesson) {
+    _running.remove(lesson)?.cancel();
+    if (_map[lesson] is Downloading) _set(lesson, const NotDownloaded());
+  }
 
   Future<void> delete(int lesson) async {
     final path = localPath(lesson);

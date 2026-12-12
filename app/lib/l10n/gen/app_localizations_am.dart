@@ -51,7 +51,7 @@ class AppLocalizationsAm extends AppLocalizations {
 
   @override
   String completedCount(int done, int total) {
-    return 'ከ$total $done ተጠናቋል';
+    return '$done/$total ተጠናቋል';
   }
 
   @override

@@ -31,9 +31,6 @@ dependencies:
   flutter:
     sdk: flutter
 
-  # The following adds the Cupertino Icons font to your application.
-  # Use with the CupertinoIcons class for iOS style icons.
-  cupertino_icons: ^1.0.8
   flutter_riverpod: ^3.5.0
   just_audio: ^0.10.6
   just_audio_background: ^0.0.1-beta.17
@@ -84,9 +81,15 @@ flutter:
         - asset: assets/fonts/ui/Amiri-Regular.ttf
         - asset: assets/fonts/ui/Amiri-Bold.ttf
           weight: 700
+    # Static instances of the variable Noto Sans Ethiopic, subset to the Ethiopic
+    # syllabary (U+1200-139F) and basic punctuation: 618 KB instead of 1.1 MB.
     - family: NotoSansEthiopic
       fonts:
-        - asset: assets/fonts/ui/NotoSansEthiopic.ttf
+        - asset: assets/fonts/ui/NotoSansEthiopic-Regular.ttf
+        - asset: assets/fonts/ui/NotoSansEthiopic-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/ui/NotoSansEthiopic-Bold.ttf
+          weight: 700
 
   # To add assets to your application, add an assets section, like this:
   # assets:

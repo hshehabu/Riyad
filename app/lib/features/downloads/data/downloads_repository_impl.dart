@@ -11,7 +11,16 @@ import '../domain/repositories/downloads_repository.dart';
 /// Lessons are saved as `{app documents}/lessons/243.mp4`. A download is written to
 /// "243.mp4.part" and renamed when complete, so an interrupted one never looks finished.
 class DownloadsRepositoryImpl implements DownloadsRepository {
-  DownloadsRepositoryImpl({Dio? dio}) : _dio = dio ?? Dio();
+  DownloadsRepositoryImpl({Dio? dio})
+    : _dio =
+          dio ??
+          Dio(
+            BaseOptions(
+              connectTimeout: const Duration(seconds: 20),
+              // No bytes for this long (lost connection): fail instead of waiting forever.
+              receiveTimeout: const Duration(seconds: 30),
+            ),
+          );
 
   final Dio _dio;
   Directory? _dir;

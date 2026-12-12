@@ -11,7 +11,7 @@
   "searchHint": "የክፍል ወይም የገጽ ቁጥር",
   "noResults": "ምንም ክፍል አልተገኘም",
   "resultsCount": "{n} ተገኝቷል",
-  "completedCount": "ከ{total} {done} ተጠናቋል",
+  "completedCount": "{done}/{total} ተጠናቋል",
   "minutes": "{m} ደቂቃ",
   "download": "አውርድ",
   "downloaded": "ወርዷል",

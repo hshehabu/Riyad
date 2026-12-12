@@ -1,11 +1,11 @@
 /// Build-time constants. Change these, not literals scattered through the code.
 abstract final class AudioConfig {
-  /// Where the encoded lessons (001.mp4 ... ) are served from. The R2 bucket with a
-  /// custom domain is not set up yet; pass it at run/build time, e.g. a dev PC on the LAN:
+  /// Where the encoded lessons (001.mp4 ... 370.mp4) are served from: the R2 bucket `riyad`
+  /// behind the Worker in tools/audio-worker. Must end with "/". Override for local testing:
   ///   flutter run --dart-define=AUDIO_BASE_URL=http://192.168.1.10:8766/
   static const baseUrl = String.fromEnvironment(
     'AUDIO_BASE_URL',
-    defaultValue: 'https://audio.example.com/riyad/', // TODO(launch): real R2 custom domain
+    defaultValue: 'https://riyad-audio.ibnushihab64.workers.dev/lessons/',
   );
 
   static Uri uriFor(String file) => Uri.parse(baseUrl).resolve(file);
