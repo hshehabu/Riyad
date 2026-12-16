@@ -161,7 +161,10 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.runAsync(() async {
       warmUpKitab();
-      await Future<void>.delayed(const Duration(seconds: 5));
+      final opened = kitabDocument.resolveListenable();
+      while (opened.document == null) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
     });
     Future<void> settle([int frames = 10]) async {
       for (var i = 0; i < frames; i++) {

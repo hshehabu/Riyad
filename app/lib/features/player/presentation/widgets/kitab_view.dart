@@ -6,13 +6,14 @@ import 'package:pdfrx/pdfrx.dart';
 import '../../../../core/config/app_config.dart';
 import '../../../../core/theme/app_palette.dart';
 import '../../../../l10n/gen/app_localizations.dart';
+import 'kitab_ref.dart';
 
 /// One document for the whole app, never released: opening the 552-page scan is slow,
 /// so it is opened once and reused by every lesson.
 ///
 /// Loaded in one go: with progressive loading pdfrx reports the remaining pages
 /// later and clears pages it has already drawn, which shows as a white blink.
-final kitabDocument = PdfDocumentRefAsset(ContentConfig.kitabAsset, autoDispose: false, useProgressiveLoading: false);
+final kitabDocument = KitabRef(ContentConfig.kitabAsset);
 
 bool _kept = false;
 

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/app.dart' show routeObserver;
 import '../../../../core/config/app_config.dart';
 import '../../../../core/theme/app_palette.dart';
+import '../../../../core/widgets/list_end.dart';
 import '../../../../core/widgets/sheikh_logo.dart';
 import '../../../../l10n/gen/app_localizations.dart';
 import '../../../player/presentation/player_providers.dart';
@@ -95,7 +96,7 @@ class _HomePageState extends ConsumerState<HomePage> with RouteAware {
     final loaded = ref.watch(playerProvider.select((s) => s.lesson != null));
 
     return Scaffold(
-      bottomNavigationBar: const MiniPlayer(),
+      bottomNavigationBar: loaded ? const MiniPlayer() : null,
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -188,14 +189,20 @@ class _HomePageState extends ConsumerState<HomePage> with RouteAware {
                                 if (_scroll.hasClients) _scroll.jumpTo(0);
                               },
                             ),
-                          const Spacer(),
-                          if (total > 0)
-                            Text(
-                              searching
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              total == 0
+                                  ? ''
+                                  : searching
                                   ? t.resultsCount(lessons.value?.length ?? 0)
                                   : t.completedCount(completed, total),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.end,
                               style: TextStyle(fontSize: 12, color: p.muted),
                             ),
+                          ),
                         ],
                       ),
                     ),
@@ -234,7 +241,7 @@ class _HomePageState extends ConsumerState<HomePage> with RouteAware {
                           ),
                       ],
                     ),
-                  const SliverToBoxAdapter(child: SizedBox(height: 24)),
+                  const SliverToBoxAdapter(child: ListEnd()),
                 ],
               ),
             ),

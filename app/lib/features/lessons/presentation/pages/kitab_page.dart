@@ -3,11 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/config/app_config.dart';
 import '../../../../core/theme/app_palette.dart';
+import '../../../../core/widgets/list_end.dart';
 import '../../../../core/widgets/sheikh_logo.dart';
 import '../../../../core/widgets/soft_back_button.dart';
 import '../../../../l10n/gen/app_localizations.dart';
 import '../../../downloads/presentation/widgets/bulk_download.dart';
 import '../../../player/presentation/pages/kitab_reader_page.dart';
+import '../../../player/presentation/player_providers.dart';
 import '../../../player/presentation/widgets/full_kitab_cover.dart';
 import '../../../player/presentation/widgets/mini_player.dart';
 import '../../../progress/presentation/progress_providers.dart';
@@ -119,7 +121,7 @@ class _KitabPageState extends ConsumerState<KitabPage> {
     );
 
     return Scaffold(
-      bottomNavigationBar: const MiniPlayer(),
+      bottomNavigationBar: ref.watch(playerProvider.select((s) => s.lesson != null)) ? const MiniPlayer() : null,
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -141,7 +143,7 @@ class _KitabPageState extends ConsumerState<KitabPage> {
                           itemCount: groups.length,
                           itemBuilder: (_, i) => _BabSection(group: groups[i], lastLesson: last, lastKey: _lastKey),
                         ),
-                        const SliverToBoxAdapter(child: SizedBox(height: 24)),
+                        const SliverToBoxAdapter(child: ListEnd()),
                       ],
                     ),
             ),
