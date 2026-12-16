@@ -9,7 +9,7 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get appTitle => 'ሪያድ | رياض';
+  String get appTitle => 'Riyad';
 
   @override
   String get teacher => 'Sheikh Muhammed Zain Adam';
