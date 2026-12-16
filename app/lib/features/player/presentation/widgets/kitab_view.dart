@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:pdfrx/pdfrx.dart';
 
@@ -5,46 +7,79 @@ import '../../../../core/config/app_config.dart';
 import '../../../../core/theme/app_palette.dart';
 import '../../../../l10n/gen/app_localizations.dart';
 
-/// One document for the whole app, never disposed: opening the 552-page scan costs
-/// seconds, so it is opened once and reused by every lesson. (Creating the reference
-/// inside build() re-opened the PDF on every page swipe and reset the PageView.)
-final _kitabRef = PdfDocumentRefAsset(ContentConfig.kitabAsset, autoDispose: false);
+/// One document for the whole app, never released: opening the 552-page scan is slow,
+/// so it is opened once and reused by every lesson.
+///
+/// Loaded in one go: with progressive loading pdfrx reports the remaining pages
+/// later and clears pages it has already drawn, which shows as a white blink.
+final kitabDocument = PdfDocumentRefAsset(ContentConfig.kitabAsset, autoDispose: false, useProgressiveLoading: false);
+
+bool _kept = false;
+
+/// Opens the kitab ahead of the first lesson. The permanent listener matters: pdfrx
+/// forgets the document when the last listener leaves, even with autoDispose off.
+void warmUpKitab() {
+  if (_kept) return;
+  _kept = true;
+  kitabDocument.resolveListenable()
+    ..addListener(() {})
+    ..load();
+}
 
 /// The scanned kitab as a right-to-left book: swipe right for the next page.
-/// Opens at [startPage]; jumps there again whenever the lesson changes.
+/// Opens at [startPage] and shows only [firstPage]..[lastPage] (by default the whole kitab).
+/// Give it a new key when the lesson changes.
 ///
 /// - Tap the page: [onTap] (the lesson page toggles focus mode).
 /// - [fitWidth] (landscape): the page fills the width and scrolls vertically.
-/// - [focus]: only the page itself: no border, padding, desk colour or buttons.
+/// - [focus]: 0 → 1 as focus mode opens. At 1 only the page itself is left: no border,
+///   padding, desk colour or buttons.
 class KitabView extends StatefulWidget {
-  const KitabView({super.key, required this.startPage, this.onTap, this.fitWidth = false, this.focus = false});
+  const KitabView({
+    super.key,
+    required this.startPage,
+    required this.focus,
+    this.firstPage = 1,
+    this.lastPage,
+    this.showPageLabel = true,
+    this.onPageChanged,
+    this.onTap,
+    this.fitWidth = false,
+  });
 
-  final int startPage; // 1-based
+  // Pages are 1-based PDF pages.
+  final int startPage, firstPage;
+  final int? lastPage;
+
+  /// The page number in the corner, with the way back to the start page.
+  final bool showPageLabel;
+  final ValueChanged<int>? onPageChanged;
   final VoidCallback? onTap;
   final bool fitWidth;
-  final bool focus;
+  final Animation<double> focus;
 
   @override
-  State<KitabView> createState() => _KitabViewState();
+  State<KitabView> createState() => KitabViewState();
 }
 
-class _KitabViewState extends State<KitabView> {
-  late final PageController _pages = PageController(initialPage: widget.startPage - 1);
+class KitabViewState extends State<KitabView> {
+  late final PageController _pages = PageController(initialPage: widget.startPage - widget.firstPage);
   late int _current = widget.startPage;
   bool _zoomed = false;
 
   @override
-  void didUpdateWidget(KitabView old) {
-    super.didUpdateWidget(old);
-    if (old.startPage != widget.startPage) _goTo(widget.startPage, animate: false);
+  void initState() {
+    super.initState();
+    warmUpKitab();
   }
 
-  void _goTo(int page, {bool animate = true}) {
-    if (!_pages.hasClients) return;
+  void goTo(int page) {
+    if (!_pages.hasClients || page == _current) return;
     final far = (page - _current).abs() > 2; // animating across many scans renders them all
-    animate && !far
-        ? _pages.animateToPage(page - 1, duration: const Duration(milliseconds: 280), curve: Curves.easeOut)
-        : _pages.jumpToPage(page - 1);
+    final index = page - widget.firstPage;
+    far
+        ? _pages.jumpToPage(index)
+        : _pages.animateToPage(index, duration: const Duration(milliseconds: 280), curve: Curves.easeOut);
   }
 
   @override
@@ -57,13 +92,15 @@ class _KitabViewState extends State<KitabView> {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     final p = AppPalette.of(context);
-    return ColoredBox(
-      color: widget.focus ? Colors.white : p.kitabDesk,
+    final border = p.border;
+    return AnimatedBuilder(
+      animation: widget.focus,
+      builder: (context, child) =>
+          ColoredBox(color: Color.lerp(p.kitabDesk, Colors.white, widget.focus.value)!, child: child),
       child: PdfDocumentViewBuilder(
-        documentRef: _kitabRef,
+        documentRef: kitabDocument,
         builder: (context, document) {
-          if (document == null) return const Center(child: CircularProgressIndicator());
-          final count = document.pages.length;
+          if (document == null) return const _LateSpinner();
           return Stack(
             children: [
               // Right-to-left like the printed book, whatever the interface language.
@@ -72,48 +109,57 @@ class _KitabViewState extends State<KitabView> {
                 child: PageView.builder(
                   controller: _pages,
                   physics: _zoomed ? const NeverScrollableScrollPhysics() : const PageScrollPhysics(),
-                  itemCount: count,
-                  onPageChanged: (i) => setState(() => _current = i + 1),
+                  itemCount:
+                      math.min(widget.lastPage ?? document.pages.length, document.pages.length) - widget.firstPage + 1,
+                  onPageChanged: (i) {
+                    setState(() => _current = widget.firstPage + i);
+                    widget.onPageChanged?.call(_current);
+                  },
                   itemBuilder: (context, i) {
-                    final pdfPage = PdfPageView(document: document, pageNumber: i + 1, backgroundColor: Colors.white);
-                    final page = widget.focus
-                        ? pdfPage
-                        : DecoratedBox(
-                            decoration: BoxDecoration(border: Border.all(color: p.border)),
-                            child: pdfPage,
-                          );
-                    final inset = widget.focus ? 0.0 : 10.0;
+                    final page = _ScanPage(
+                      document: document,
+                      number: widget.firstPage + i,
+                      focus: widget.focus,
+                      border: border,
+                    );
                     return GestureDetector(
                       behavior: HitTestBehavior.opaque,
                       onTap: widget.onTap,
                       child: widget.fitWidth
-                          ? _FitWidthPage(
-                              aspect: document.pages[i].width / document.pages[i].height,
-                              inset: inset,
+                          ? _FitWidthPage(focus: widget.focus, child: page)
+                          : _ZoomablePage(
+                              focus: widget.focus,
+                              onZoomChanged: (z) => setState(() => _zoomed = z),
                               child: page,
-                            )
-                          : _ZoomablePage(inset: inset, onZoomChanged: (z) => setState(() => _zoomed = z), child: page),
+                            ),
                     );
                   },
                 ),
               ),
-              if (!widget.focus)
+              if (widget.showPageLabel)
                 PositionedDirectional(
                   start: 12,
                   bottom: 12,
-                  child: Row(
-                    children: [
-                      _Pill(label: t.pageN(_current)),
-                      if (_current != widget.startPage) ...[
-                        const SizedBox(width: 8),
-                        _Pill(
-                          label: t.goToStartPage,
-                          icon: Icons.bookmark_rounded,
-                          active: true,
-                          onTap: () => _goTo(widget.startPage),
-                        ),
+                  child: AnimatedBuilder(
+                    animation: widget.focus,
+                    builder: (context, child) => IgnorePointer(
+                      ignoring: widget.focus.value > 0,
+                      child: Opacity(opacity: 1 - widget.focus.value, child: child),
+                    ),
+                    child: Row(
+                      children: [
+                        _Pill(label: t.pageN(_current)),
+                        if (_current != widget.startPage) ...[
+                          const SizedBox(width: 8),
+                          _Pill(
+                            label: t.goToStartPage,
+                            icon: Icons.bookmark_rounded,
+                            active: true,
+                            onTap: () => goTo(widget.startPage),
+                          ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 ),
             ],
@@ -122,6 +168,72 @@ class _KitabViewState extends State<KitabView> {
       ),
     );
   }
+}
+
+/// One scan. It is always drawn at the full screen width and only scaled to the room
+/// it gets, so entering or leaving focus mode never redraws (or blanks) it.
+class _ScanPage extends StatelessWidget {
+  const _ScanPage({required this.document, required this.number, required this.focus, required this.border});
+
+  final PdfDocument document;
+  final int number; // 1-based
+  final Animation<double> focus;
+  final Color border;
+
+  @override
+  Widget build(BuildContext context) {
+    final scan = document.pages[number - 1];
+    final width = MediaQuery.sizeOf(context).width;
+    return AspectRatio(
+      aspectRatio: scan.width / scan.height,
+      child: AnimatedBuilder(
+        animation: focus,
+        builder: (context, child) => DecoratedBox(
+          position: DecorationPosition.foreground,
+          decoration: BoxDecoration(
+            border: Border.all(color: border.withValues(alpha: border.a * (1 - focus.value))),
+          ),
+          child: child,
+        ),
+        child: FittedBox(
+          fit: BoxFit.fill,
+          child: SizedBox(
+            width: width,
+            height: width * scan.height / scan.width,
+            child: PdfPageView(
+              document: document,
+              pageNumber: number,
+              // Blank paper first, then the scan fades in on it.
+              decorationBuilder: (context, size, page, image) => ColoredBox(
+                color: Colors.white,
+                child: AnimatedOpacity(
+                  opacity: image == null ? 0 : 1,
+                  duration: const Duration(milliseconds: 160),
+                  child: image ?? const SizedBox.expand(),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Only appears when the kitab is slow to open, so a quick opening never flashes it.
+class _LateSpinner extends StatelessWidget {
+  const _LateSpinner();
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 900),
+      curve: const Interval(0.7, 1),
+      builder: (context, opacity, child) => Opacity(opacity: opacity, child: child),
+      child: const CircularProgressIndicator(),
+    ),
+  );
 }
 
 /// Design-system pill: neutral (page number) or active (action).
@@ -165,25 +277,23 @@ class _Pill extends StatelessWidget {
 
 /// Landscape: the page fills the width (readable text) and scrolls vertically.
 class _FitWidthPage extends StatelessWidget {
-  const _FitWidthPage({required this.aspect, required this.child, this.inset = 10});
+  const _FitWidthPage({required this.focus, required this.child});
 
-  final double aspect;
-  final double inset;
+  final Animation<double> focus;
   final Widget child;
 
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
-    padding: EdgeInsets.symmetric(horizontal: inset * 1.6, vertical: inset),
-    child: AspectRatio(aspectRatio: aspect, child: child),
+    child: _FocusInset(focus: focus, inset: const EdgeInsets.symmetric(horizontal: 16, vertical: 10), child: child),
   );
 }
 
 /// Pinch to zoom one page; page swiping is disabled while zoomed so panning works.
 class _ZoomablePage extends StatefulWidget {
-  const _ZoomablePage({required this.child, required this.onZoomChanged, this.inset = 10});
+  const _ZoomablePage({required this.child, required this.onZoomChanged, required this.focus});
 
   final Widget child;
-  final double inset;
+  final Animation<double> focus;
   final ValueChanged<bool> onZoomChanged;
 
   @override
@@ -218,9 +328,26 @@ class _ZoomablePageState extends State<_ZoomablePage> {
     minScale: 1,
     maxScale: 4,
     panEnabled: _zoomed,
-    child: Padding(
-      padding: EdgeInsets.all(widget.inset),
+    child: _FocusInset(
+      focus: widget.focus,
+      inset: const EdgeInsets.all(10),
       child: Center(child: widget.child),
     ),
+  );
+}
+
+/// Room around the page that closes as focus mode opens.
+class _FocusInset extends StatelessWidget {
+  const _FocusInset({required this.focus, required this.inset, required this.child});
+
+  final Animation<double> focus;
+  final EdgeInsets inset;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: focus,
+    builder: (context, child) => Padding(padding: inset * (1 - focus.value), child: child),
+    child: child,
   );
 }

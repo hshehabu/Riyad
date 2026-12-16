@@ -9,6 +9,8 @@ class Lesson {
     required this.duration,
     required this.sizeBytes,
     required this.startPage,
+    this.firstPage,
+    this.lastPage,
     required this.startPageVerified,
     required this.babs,
     this.babName,
@@ -23,6 +25,12 @@ class Lesson {
 
   /// 1-based page of the kitab where the lesson starts (±1 unless verified).
   final int startPage;
+
+  /// The pages shown with the lesson: up to where the next one starts, with a page to
+  /// spare where a start page is not verified. Null: no limit on that side.
+  final int? firstPage;
+  final int? lastPage;
+
   final bool startPageVerified;
 
   /// Chapter (bab) numbers of the kitab covered; empty for the introduction.

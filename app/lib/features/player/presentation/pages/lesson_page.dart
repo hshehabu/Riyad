@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/widgets/soft_back_button.dart';
@@ -9,14 +8,15 @@ import '../../../../l10n/gen/app_localizations.dart';
 import '../../../downloads/presentation/widgets/download_button.dart';
 import '../../../lessons/presentation/providers/lessons_providers.dart';
 import '../player_providers.dart';
+import '../widgets/full_kitab_cover.dart';
+import '../widgets/kitab_scaffold.dart';
 import '../widgets/kitab_view.dart';
 import '../widgets/player_panel.dart';
+import 'kitab_reader_page.dart';
 
 /// The kitab, opened at the lesson's start page, with the player underneath.
 /// Follows the player: skipping to another lesson re-opens the kitab at its page.
-///
-/// Tapping the kitab toggles focus mode (no app bar, controls or system bars);
-/// in landscape the controls shrink to one row and the page fits the width.
+/// Only the lesson's own pages are shown; the cover in the bar opens the full kitab.
 class LessonPage extends ConsumerStatefulWidget {
   const LessonPage({super.key, required this.lessonNumber});
 
@@ -34,7 +34,12 @@ class LessonPage extends ConsumerStatefulWidget {
 }
 
 class _LessonPageState extends ConsumerState<LessonPage> {
-  bool _focus = false;
+  /// False until the player has moved to this page's lesson. Until then the lesson that
+  /// was playing before must not show, or the kitab opens at its page and then jumps.
+  bool _arrived = false;
+
+  /// The page in view, where the full kitab opens, and the lesson it belongs to.
+  int? _page, _pageOf;
 
   @override
   void initState() {
@@ -46,102 +51,86 @@ class _LessonPageState extends ConsumerState<LessonPage> {
     });
   }
 
-  void _toggleFocus() {
-    setState(() => _focus = !_focus);
-    SystemChrome.setEnabledSystemUIMode(_focus ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge);
-  }
-
-  @override
-  void dispose() {
-    if (_focus) SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-    super.dispose();
-  }
-
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     final p = AppPalette.of(context);
-    final landscape = MediaQuery.orientationOf(context) == Orientation.landscape;
     final playing = ref.watch(playerProvider.select((s) => s.lesson));
-    final lesson = playing ?? ref.watch(lessonByNumberProvider(widget.lessonNumber));
+    if (playing?.number == widget.lessonNumber) _arrived = true;
+    final lesson = _arrived ? playing : ref.watch(lessonByNumberProvider(widget.lessonNumber));
     final subtitle = lesson == null
         ? ''
         : lesson.isIntroduction
         ? t.introduction
         : '${t.babN(lesson.babs.first)} · ${lesson.babName ?? ''}';
 
-    final appBar = AppBar(
-      titleSpacing: 4,
-      leadingWidth: 60,
-      leading: const Center(child: SoftBackButton()),
-      toolbarHeight: landscape ? 44 : kToolbarHeight,
-      title: lesson == null
-          ? null
-          : landscape
-          // One line in landscape: every pixel of height goes to the kitab.
-          ? Text.rich(
-              TextSpan(
-                text: '${t.lessonN(lesson.number)}  ',
-                children: [
-                  TextSpan(
-                    text: subtitle,
-                    style: TextStyle(fontFamily: UiFonts.classical, fontSize: 14, color: p.muted),
-                  ),
-                ],
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            )
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    if (lesson == null) return const Scaffold(body: SizedBox());
+    if (lesson.number != _pageOf) {
+      _pageOf = lesson.number;
+      _page = null; // another lesson: its own start page
+    }
+
+    Widget title(bool landscape) => landscape
+        // One line in landscape: every pixel of height goes to the kitab.
+        ? Text.rich(
+            TextSpan(
+              text: '${t.lessonN(lesson.number)}  ',
               children: [
-                Text(t.lessonN(lesson.number)),
-                Text(
-                  subtitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                TextSpan(
+                  text: subtitle,
                   style: TextStyle(fontFamily: UiFonts.classical, fontSize: 14, color: p.muted),
                 ),
               ],
             ),
-      actions: [
-        if (lesson != null) DownloadButton(lesson: lesson),
-        const SizedBox(width: 4),
-      ],
-    );
-
-    return PopScope(
-      // Back leaves focus mode first.
-      canPop: !_focus,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && _focus) _toggleFocus();
-      },
-      child: Scaffold(
-        appBar: _focus ? null : appBar,
-        body: lesson == null
-            ? const Center(child: CircularProgressIndicator())
-            : Column(
-                children: [
-                  Expanded(
-                    child: SafeArea(
-                      bottom: false,
-                      top: _focus,
-                      child: KitabView(
-                        startPage: lesson.startPage,
-                        onTap: _toggleFocus,
-                        fitWidth: landscape,
-                        focus: _focus,
-                      ),
-                    ),
-                  ),
-                  AnimatedSize(
-                    duration: const Duration(milliseconds: 200),
-                    curve: Curves.easeOut,
-                    child: _focus ? const SizedBox(width: double.infinity) : PlayerPanel(compact: landscape),
-                  ),
-                ],
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          )
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(t.lessonN(lesson.number)),
+              Text(
+                subtitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontFamily: UiFonts.classical, fontSize: 14, color: p.muted),
               ),
+            ],
+          );
+
+    return KitabScaffold(
+      appBar: (landscape, toolbarHeight) => AppBar(
+        titleSpacing: 4,
+        leadingWidth: 60,
+        leading: const Center(child: SoftBackButton()),
+        toolbarHeight: toolbarHeight,
+        title: Row(
+          children: [
+            FullKitabCover(
+              width: landscape ? 25 : 32,
+              radius: 4,
+              onTap: () => KitabReaderPage.open(context, page: _page ?? lesson.startPage),
+            ),
+            const SizedBox(width: 12),
+            Expanded(child: title(landscape)),
+          ],
+        ),
+        actions: [
+          DownloadButton(lesson: lesson),
+          const SizedBox(width: 4),
+        ],
       ),
+      kitab: (landscape, focus, toggleFocus) => KitabView(
+        key: ValueKey(lesson.number),
+        startPage: lesson.startPage,
+        firstPage: lesson.firstPage ?? 1,
+        lastPage: lesson.lastPage,
+        onPageChanged: (page) => _page = page,
+        onTap: toggleFocus,
+        fitWidth: landscape,
+        focus: focus,
+      ),
+      controls: (landscape) => PlayerPanel(compact: landscape),
     );
   }
 }

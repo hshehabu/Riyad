@@ -1,24 +1,37 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../lessons/domain/entities/lesson.dart';
+import '../../lessons/presentation/providers/lessons_providers.dart';
+import '../../../core/config/audio_hosts.dart';
 import '../data/downloads_repository_impl.dart';
 import '../domain/entities/download_status.dart';
 import '../domain/repositories/downloads_repository.dart';
 
-final downloadsRepositoryProvider = Provider<DownloadsRepository>((ref) => DownloadsRepositoryImpl());
+final downloadsRepositoryProvider = Provider<DownloadsRepository>(
+  (ref) => DownloadsRepositoryImpl(urisFor: ref.watch(audioHostsProvider).urisFor),
+);
 
 /// lesson number -> status; lessons missing from the map are not downloaded.
 final downloadsProvider = AsyncNotifierProvider<DownloadsController, Map<int, DownloadStatus>>(DownloadsController.new);
 
 class DownloadsController extends AsyncNotifier<Map<int, DownloadStatus>> {
   final _running = <int, DownloadTask>{};
+  final _finished = <int, Future<void>>{};
+  final _discarded = <DownloadTask>{};
 
   DownloadsRepository get _repo => ref.read(downloadsRepositoryProvider);
 
   @override
   Future<Map<int, DownloadStatus>> build() async {
     final files = await ref.watch(downloadsRepositoryProvider).downloaded();
-    return {for (final e in files.entries) e.key: Downloaded(e.value)};
+    final partials = await _repo.partials();
+    return {
+      if (partials.isNotEmpty)
+        for (final l in await ref.read(lessonsProvider.future))
+          if (partials[l.number] case final bytes?)
+            l.number: NotDownloaded((bytes / l.sizeBytes).clamp(0, 1).toDouble()),
+      for (final e in files.entries) e.key: Downloaded(e.value),
+    };
   }
 
   Map<int, DownloadStatus> get _map => state.value ?? const {};
@@ -33,11 +46,18 @@ class DownloadsController extends AsyncNotifier<Map<int, DownloadStatus>> {
     _ => null,
   };
 
-  /// Throws on network errors (not on cancel) so the UI can tell the student.
-  Future<void> download(Lesson lesson) async {
+  /// Completes when the lesson is downloaded, paused or cancelled; throws on network
+  /// errors so the UI can tell the student. Joins a download that is already running.
+  Future<void> download(Lesson lesson) {
     final n = lesson.number;
-    if (_running.containsKey(n) || localPath(n) != null) return;
-    _set(n, const Downloading(0));
+    if (localPath(n) != null) return Future.value();
+    if (_running.containsKey(n)) return _finished[n]!;
+    return _finished[n] = _download(lesson);
+  }
+
+  Future<void> _download(Lesson lesson) async {
+    final n = lesson.number;
+    _set(n, Downloading(_progress(n)));
     late final DownloadTask task;
     // Only the task still registered may change the status: progress that arrives
     // after a cancel must not bring the progress ring back.
@@ -46,26 +66,49 @@ class DownloadsController extends AsyncNotifier<Map<int, DownloadStatus>> {
     _running[n] = task;
     try {
       final path = await task.done;
-      if (current()) {
-        _set(n, Downloaded(path));
-      } else {
+      if (_discarded.contains(task)) {
         await _repo.delete(path); // finished just as it was cancelled
+      } else {
+        _set(n, Downloaded(path));
       }
     } on DownloadCancelled {
-      // cancel() already reset the status
+      // pause() or cancel() already set the status
     } catch (_) {
       if (!current()) return;
-      _set(n, const NotDownloaded());
+      _set(n, NotDownloaded(_progress(n)));
       rethrow;
     } finally {
       if (current()) _running.remove(n);
+      _discarded.remove(task);
     }
   }
 
+  double _progress(int lesson) => switch (_map[lesson]) {
+    Downloading(:final progress) => progress,
+    NotDownloaded(:final partial) => partial,
+    _ => 0,
+  };
+
+  /// Stop for now; the next download continues from here.
+  void pause(int lesson) {
+    final task = _running.remove(lesson);
+    if (task == null) return;
+    task.cancel(keepPartial: true);
+    _set(lesson, NotDownloaded(_progress(lesson)));
+  }
+
   /// Stop and discard a download at once, even one that is stuck waiting for the network.
-  void cancel(int lesson) {
-    _running.remove(lesson)?.cancel();
-    if (_map[lesson] is Downloading) _set(lesson, const NotDownloaded());
+  void cancel(Lesson lesson) {
+    final n = lesson.number;
+    if (localPath(n) != null) return;
+    final task = _running.remove(n);
+    if (task != null) {
+      _discarded.add(task);
+      task.cancel();
+    } else {
+      _repo.discardPartial(lesson).ignore();
+    }
+    if (_map.containsKey(n)) _set(n, const NotDownloaded());
   }
 
   Future<void> delete(int lesson) async {

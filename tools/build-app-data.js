@@ -52,6 +52,16 @@ const out = lessons.map((l) => {
   };
 });
 
+// A lesson's pages (from..to) run up to the page where the next lesson starts. A start page that
+// was not verified can be one page off, so one more page is kept on that side.
+const TEXT_END = 533; // after it come only the indexes
+const spare = (l) => (l.pageVerified ? 0 : 1);
+out.forEach((l, i) => {
+  const next = out[i + 1];
+  l.from = Math.max(1, l.page - spare(l));
+  l.to = next ? Math.min(TEXT_END, next.page + spare(next)) : TEXT_END;
+});
+
 // The kutub (books) of Riyad us-Saliheen; each runs from its first bab to the next one's.
 const kutub = [];
 for (const line of fs.readFileSync(path.join(ROOT, 'data/kutub.txt'), 'utf8').split('\n')) {

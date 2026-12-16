@@ -6,6 +6,7 @@ import '../../../../core/utils/format.dart';
 import '../../../../l10n/gen/app_localizations.dart';
 import '../../../lessons/domain/entities/lesson.dart';
 import '../../domain/entities/download_status.dart';
+import '../bulk_downloads_provider.dart';
 import '../downloads_providers.dart';
 
 /// One 22px circle for every state, so the row never shifts:
@@ -46,7 +47,10 @@ class DownloadButton extends ConsumerWidget {
             ),
           ],
         ),
-        () => ctrl.cancel(lesson.number),
+        () {
+          ref.read(bulkDownloadsProvider.notifier).cancel([lesson]); // also leaves a book or bab download
+          ctrl.cancel(lesson);
+        },
       ),
       Downloaded() => (
         t.downloaded,

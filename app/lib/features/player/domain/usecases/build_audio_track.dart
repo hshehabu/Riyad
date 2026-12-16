@@ -3,13 +3,14 @@ import '../entities/playback.dart';
 
 /// Plays the downloaded file when there is one, otherwise streams from the host.
 class BuildAudioTrack {
-  const BuildAudioTrack({required this.remoteUri});
+  const BuildAudioTrack({required this.remoteUris});
 
-  final Uri Function(String file) remoteUri;
+  /// Every address of a lesson, in the order to try them.
+  final List<Uri> Function(String file) remoteUris;
 
   AudioTrack call(Lesson lesson, {String? localPath}) => AudioTrack(
     id: '${lesson.number}',
-    uri: localPath != null ? Uri.file(localPath) : remoteUri(lesson.audioFile),
+    uris: localPath != null ? [Uri.file(localPath)] : remoteUris(lesson.audioFile),
     title: 'رياض الصالحين · ${lesson.number}',
     duration: lesson.duration,
   );

@@ -8,7 +8,16 @@ abstract final class AudioConfig {
     defaultValue: 'https://riyad-audio.ibnushihab64.workers.dev/lessons/',
   );
 
-  static Uri uriFor(String file) => Uri.parse(baseUrl).resolve(file);
+  /// Set while testing against a local server: only that address is used then.
+  static const isOverridden = bool.hasEnvironment('AUDIO_BASE_URL');
+
+  /// The current addresses of every app's audio, so the audio can move without an app
+  /// update (see AudioHosts): `{"riyad": ["https://.../", ...], ...}`. It lives in the
+  /// basmah repo, public/audio.json.
+  static const hostsFile = 'https://basmah-org.vercel.app/audio.json';
+
+  /// This app's entry in [hostsFile].
+  static const hostsKey = 'riyad';
 
   static const speeds = <double>[0.75, 1.0, 1.25, 1.5, 1.75, 2.0];
   static const skip = Duration(seconds: 10);
@@ -23,6 +32,9 @@ abstract final class ContentConfig {
 
   /// The scanned kitab (Dar Ibn Kathir edition, 552 pages), bundled for offline use.
   static const kitabAsset = 'assets/kitab/riyad.pdf';
+
+  /// Its cover, made by ../tools/make-cover.py.
+  static const coverAsset = 'assets/brand/cover.webp';
 
   static const logoAsset = 'assets/brand/sheikh_logo.jpg';
 }

@@ -10,13 +10,15 @@ Kitab kitabFromJson(Map<String, dynamic> j) => Kitab(
 );
 
 /// lessons.json row -> [Lesson]. Format: ../tools/build-app-data.js
-/// {"n":243,"file":"243.mp4","dur":2720,"bytes":6439381,"page":324,"pageVerified":true,"babs":[205],"bab":"الوتر"}
+/// {"n":243,"file":"243.mp4","dur":2720,"bytes":6439381,"page":324,"from":324,"to":326,"pageVerified":true,"babs":[205],"bab":"الوتر"}
 Lesson lessonFromJson(Map<String, dynamic> j) => Lesson(
   number: j['n'] as int,
   audioFile: j['file'] as String,
   duration: Duration(seconds: j['dur'] as int),
   sizeBytes: j['bytes'] as int,
   startPage: (j['page'] as int?) ?? 1,
+  firstPage: j['from'] as int?,
+  lastPage: j['to'] as int?,
   startPageVerified: j['pageVerified'] as bool? ?? false,
   babs: (j['babs'] as List? ?? const []).cast<int>(),
   babName: j['bab'] as String?,

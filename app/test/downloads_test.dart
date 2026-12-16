@@ -18,13 +18,22 @@ class _StuckRepo implements DownloadsRepository {
   Future<Map<int, String>> downloaded() async => {};
 
   @override
+  Future<Map<int, int>> partials() async => {};
+
+  @override
   DownloadTask download(Lesson lesson, {required void Function(double progress) onProgress}) {
     progress = onProgress;
-    return DownloadTask(done: done.future, cancel: () => cancelled = true); // ignores the cancel, like a dead connection
+    return DownloadTask(
+      done: done.future,
+      cancel: ({bool keepPartial = false}) => cancelled = true,
+    ); // ignores the cancel, like a dead connection
   }
 
   @override
   Future<void> delete(String path) async => deleted.add(path);
+
+  @override
+  Future<void> discardPartial(Lesson lesson) async {}
 
   @override
   int sizeOf(Iterable<String> paths) => 0;
@@ -53,7 +62,7 @@ void main() {
     repo.progress!(0.3);
     expect(ctrl.statusOf(7), isA<Downloading>());
 
-    ctrl.cancel(7);
+    ctrl.cancel(lesson);
     expect(repo.cancelled, isTrue);
     expect(ctrl.statusOf(7), isA<NotDownloaded>());
 

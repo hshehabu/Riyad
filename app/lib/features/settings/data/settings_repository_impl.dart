@@ -10,6 +10,7 @@ class SettingsRepositoryImpl implements SettingsRepository {
   static const _kTheme = 'settings.theme.v1';
   static const _kLanguage = 'settings.language.v1';
   static const _kSpeed = 'settings.speed.v1';
+  static const _kRepeat = 'settings.repeat.v1';
   static const _kListView = 'settings.listView.v1';
 
   @override
@@ -19,6 +20,7 @@ class SettingsRepositoryImpl implements SettingsRepository {
       theme: ThemePreference.values.asNameMap()[_prefs.getString(_kTheme)] ?? ThemePreference.system,
       languageCode: AppSettings.supportedLanguages.contains(language) ? language : null,
       speed: _prefs.getDouble(_kSpeed) ?? 1.0,
+      repeat: LessonRepeat.values.asNameMap()[_prefs.getString(_kRepeat)] ?? LessonRepeat.off,
       listView: LessonListView.values.asNameMap()[_prefs.getString(_kListView)] ?? LessonListView.kutub,
     );
   }
@@ -28,6 +30,7 @@ class SettingsRepositoryImpl implements SettingsRepository {
     await _prefs.setString(_kTheme, s.theme.name);
     s.languageCode == null ? await _prefs.remove(_kLanguage) : await _prefs.setString(_kLanguage, s.languageCode!);
     await _prefs.setDouble(_kSpeed, s.speed);
+    await _prefs.setString(_kRepeat, s.repeat.name);
     await _prefs.setString(_kListView, s.listView.name);
   }
 }

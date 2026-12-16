@@ -28,10 +28,12 @@ class NowPlaying {
 /// Everything the audio engine needs to load a lesson (and show it on the lock screen).
 @immutable
 class AudioTrack {
-  const AudioTrack({required this.id, required this.uri, required this.title, required this.duration});
+  const AudioTrack({required this.id, required this.uris, required this.title, required this.duration});
 
   final String id;
-  final Uri uri;
+
+  /// The same audio at each address it can be had from, best first.
+  final List<Uri> uris;
   final String title;
   final Duration duration;
 }

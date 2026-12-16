@@ -5,6 +5,7 @@ import '../../../../core/config/app_config.dart';
 import '../../../../core/theme/app_palette.dart';
 import '../../../../core/utils/format.dart';
 import '../../../../l10n/gen/app_localizations.dart';
+import '../../../settings/domain/entities/app_settings.dart';
 import '../../../settings/presentation/settings_providers.dart';
 import '../player_providers.dart';
 
@@ -110,6 +111,7 @@ class PlayerPanel extends ConsumerWidget {
                           const Expanded(child: _SeekBar()),
                           prev,
                           next,
+                          const _RepeatButton(),
                           const SizedBox(width: 4),
                           speedButton,
                         ],
@@ -117,16 +119,13 @@ class PlayerPanel extends ConsumerWidget {
                     : Column(
                         children: [
                           const _SeekBar(),
+                          // Equal shares, so the row fits the narrowest phones too.
                           Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              speedButton,
-                              prev,
-                              back,
+                              for (final button in [speedButton, prev, back]) Expanded(child: Center(child: button)),
                               play,
-                              forward,
-                              next,
-                              const SizedBox(width: 48), // balances the speed button
+                              for (final button in [forward, next, const _RepeatButton()])
+                                Expanded(child: Center(child: button)),
                             ],
                           ),
                         ],
@@ -135,6 +134,34 @@ class PlayerPanel extends ConsumerWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Off (quiet) -> all -> one (both in the brand colour), as in music players.
+class _RepeatButton extends ConsumerWidget {
+  const _RepeatButton();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = AppLocalizations.of(context);
+    final p = AppPalette.of(context);
+    final mode = ref.watch(settingsProvider.select((s) => s.repeat));
+    return SizedBox(
+      width: 48,
+      child: IconButton(
+        tooltip: switch (mode) {
+          LessonRepeat.off => t.repeatOff,
+          LessonRepeat.all => t.repeatAll,
+          LessonRepeat.one => t.repeatOne,
+        },
+        style: IconButton.styleFrom(
+          foregroundColor: mode == LessonRepeat.off ? p.muted : p.primary,
+          backgroundColor: mode == LessonRepeat.off ? null : p.secondaryNeutral,
+        ),
+        icon: Icon(mode == LessonRepeat.one ? Icons.repeat_one_rounded : Icons.repeat_rounded, size: 22),
+        onPressed: ref.read(settingsProvider.notifier).nextRepeat,
       ),
     );
   }

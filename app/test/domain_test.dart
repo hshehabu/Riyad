@@ -95,10 +95,10 @@ void main() {
   });
 
   group('player', () {
-    final build = BuildAudioTrack(remoteUri: (f) => Uri.parse('https://host/riyad/').resolve(f));
+    final build = BuildAudioTrack(remoteUris: (f) => [Uri.parse('https://host/riyad/').resolve(f)]);
     test('streams when not downloaded, plays the file when it is', () {
-      expect(build(lesson(7, 1)).uri.toString(), 'https://host/riyad/007.mp4');
-      expect(build(lesson(7, 1), localPath: '/data/lessons/007.mp4').uri.scheme, 'file');
+      expect(build(lesson(7, 1)).uris.single.toString(), 'https://host/riyad/007.mp4');
+      expect(build(lesson(7, 1), localPath: '/data/lessons/007.mp4').uris.single.scheme, 'file');
     });
     test('SeekTarget clamps to the lesson', () {
       const seek = SeekTarget();

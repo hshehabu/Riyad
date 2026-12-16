@@ -1,6 +1,6 @@
 {
   "@@locale": "en",
-  "appTitle": "Riyad us-Saliheen",
+  "appTitle": "ሪያድ | رياض",
   "teacher": "Sheikh Muhammed Zain Adam",
   "lessons": "Lessons",
   "lessonN": "Lesson {n}",
@@ -72,6 +72,10 @@
   "downloadFailed": "Download failed. Check your connection.",
   "playbackFailed": "Could not play this lesson. Check your connection or download it.",
   "retry": "Retry",
+  "repeatOff": "Repeat off",
+  "repeatAll": "Repeat all",
+  "repeatOne": "Repeat this lesson",
+  "fullKitab": "Full kitab",
   "speed": "Speed",
   "previousLesson": "Previous lesson",
   "nextLesson": "Next lesson",
@@ -123,5 +127,21 @@
       }
     }
   },
-  "downloads": "Downloads"
+  "downloads": "Downloads",
+  "downloadAll": "Download all",
+  "downloadSize": "{got} of {size} MB",
+  "pauseDownload": "Pause",
+  "resumeDownload": "Resume",
+  "@downloadSize": {
+    "placeholders": {
+      "got": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "downloading": "Downloading",
+  "downloadPaused": "Download paused"
 }

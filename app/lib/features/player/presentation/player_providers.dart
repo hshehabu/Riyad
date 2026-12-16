@@ -3,10 +3,12 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/app_config.dart';
+import '../../../core/config/audio_hosts.dart';
 import '../../downloads/presentation/downloads_providers.dart';
 import '../../lessons/domain/entities/lesson.dart';
 import '../../lessons/presentation/providers/lessons_providers.dart';
 import '../../progress/presentation/progress_providers.dart';
+import '../../settings/domain/entities/app_settings.dart';
 import '../../settings/presentation/settings_providers.dart';
 import '../data/just_audio_player_repository.dart';
 import '../domain/entities/playback.dart';
@@ -20,7 +22,7 @@ final audioPlayerRepositoryProvider = Provider<AudioPlayerRepository>((ref) {
   return player;
 });
 
-final buildAudioTrackProvider = Provider((ref) => const BuildAudioTrack(remoteUri: AudioConfig.uriFor));
+final buildAudioTrackProvider = Provider((ref) => BuildAudioTrack(remoteUris: ref.watch(audioHostsProvider).urisFor));
 final seekTargetProvider = Provider((ref) => const SeekTarget());
 
 final positionProvider = StreamProvider<Duration>((ref) => ref.watch(audioPlayerRepositoryProvider).positionStream);
@@ -48,7 +50,7 @@ class PlayerController extends Notifier<NowPlaying> {
       }),
       audio.stateStream.listen((s) {
         if (!s.playing || s.phase == PlaybackPhase.completed) _save(audio.position);
-        if (s.phase == PlaybackPhase.completed) audio.pause();
+        if (s.phase == PlaybackPhase.completed && s.playing) _onEnd();
       }),
     ];
     // A download of the lesson being played finished: continue from the file.
@@ -66,6 +68,22 @@ class PlayerController extends Notifier<NowPlaying> {
     if (lesson == null) return;
     _lastSave = DateTime.now();
     ref.read(progressProvider.notifier).record(lesson.number, position, _audio.duration ?? lesson.duration);
+  }
+
+  /// The lesson played to its end.
+  void _onEnd() {
+    final lesson = state.lesson;
+    final all = ref.read(lessonsProvider).value;
+    switch (ref.read(settingsProvider).repeat) {
+      case LessonRepeat.one when lesson != null:
+        _audio.seek(Duration.zero); // still playing, so it starts again
+      case LessonRepeat.all when lesson != null && all != null:
+        final first = all.first;
+        final next = ref.read(adjacentLessonProvider)(all, lesson, 1) ?? first;
+        next == lesson ? _audio.seek(Duration.zero) : unawaited(open(next));
+      case _:
+        _audio.pause();
+    }
   }
 
   /// Load [lesson] where the student left off and start playing. When it is already
@@ -90,6 +108,8 @@ class PlayerController extends Notifier<NowPlaying> {
       await _audio.load(track, start: start);
       if (autoplay) unawaited(_audio.play());
     } on AudioLoadFailed {
+      // The audio may have moved since the app was started: be ready for "try again".
+      if (_streaming) unawaited(ref.read(audioHostsProvider).refresh());
       if (state.lesson == lesson) state = NowPlaying(lesson: lesson, failed: true);
     }
   }

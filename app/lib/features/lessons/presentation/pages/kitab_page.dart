@@ -6,6 +6,9 @@ import '../../../../core/theme/app_palette.dart';
 import '../../../../core/widgets/sheikh_logo.dart';
 import '../../../../core/widgets/soft_back_button.dart';
 import '../../../../l10n/gen/app_localizations.dart';
+import '../../../downloads/presentation/widgets/bulk_download.dart';
+import '../../../player/presentation/pages/kitab_reader_page.dart';
+import '../../../player/presentation/widgets/full_kitab_cover.dart';
 import '../../../player/presentation/widgets/mini_player.dart';
 import '../../../progress/presentation/progress_providers.dart';
 import '../../domain/entities/kitab.dart';
@@ -35,7 +38,7 @@ class _KitabPageState extends ConsumerState<KitabPage> {
   bool _scrolled = false;
 
   // Rough heights used only to jump near a lesson that is not built yet.
-  static const _headerHeight = 150.0;
+  static const _headerHeight = 190.0;
   static const _babHeight = 64.0;
   static const _rowHeight = 66.0;
 
@@ -149,7 +152,7 @@ class _KitabPageState extends ConsumerState<KitabPage> {
   }
 }
 
-/// Book number, title, lesson count, start page and progress, as on the home page.
+/// The cover (opens the full kitab at this book), with the book's title, progress and download.
 class _Header extends ConsumerWidget {
   const _Header({required this.book});
 
@@ -163,43 +166,53 @@ class _Header extends ConsumerWidget {
     final done = ref.watch(progressProvider.select((s) => s.completed.where(numbers.contains).length));
     final total = book.lessons.length;
 
+    final kutub = ref.watch(kutubProvider).value ?? const <Kitab>[];
+    final next = kutub.where((k) => k.startPage > book.kitab.startPage).firstOrNull;
+
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      padding: const EdgeInsets.fromLTRB(16, 8, 20, 0),
+      child: Row(
         children: [
-          if (book.kitab.number > 0)
-            Text(
-              t.kitabN(book.kitab.number),
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, letterSpacing: 0.3, color: p.muted),
-            ),
-          Text(
-            book.kitab.title,
-            style: TextStyle(
-              fontFamily: UiFonts.classical,
-              fontSize: 26,
-              fontWeight: FontWeight.w700,
-              color: p.title,
-              height: 1.4,
-            ),
+          FullKitabCover(
+            width: 100,
+            onTap: () => KitabReaderPage.open(context, page: book.kitab.startPage, until: next?.startPage ?? 10000),
           ),
-          const SizedBox(height: 4),
-          Row(
-            children: [
-              Text(
-                '${t.lessonsInKitab(total)} · ${t.pageN(book.kitab.startPage)}',
-                style: TextStyle(fontSize: 13, color: p.muted),
-              ),
-              const Spacer(),
-              Text(t.completedCount(done, total), style: TextStyle(fontSize: 12, color: p.muted)),
-            ],
-          ),
-          const SizedBox(height: 8),
-          LinearProgressIndicator(
-            value: total == 0 ? 0 : done / total,
-            minHeight: 4,
-            borderRadius: BorderRadius.circular(2),
-            backgroundColor: p.border,
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (book.kitab.number > 0)
+                  Text(
+                    t.kitabN(book.kitab.number),
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, letterSpacing: 0.3, color: p.muted),
+                  ),
+                Text(
+                  book.kitab.title,
+                  style: TextStyle(
+                    fontFamily: UiFonts.classical,
+                    fontSize: 23,
+                    fontWeight: FontWeight.w700,
+                    color: p.title,
+                    height: 1.4,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  done == 0 ? t.lessonsInKitab(total) : t.completedCount(done, total),
+                  style: TextStyle(fontSize: 13, color: p.muted),
+                ),
+                const SizedBox(height: 10),
+                LinearProgressIndicator(
+                  value: total == 0 ? 0 : done / total,
+                  minHeight: 4,
+                  borderRadius: BorderRadius.circular(2),
+                  backgroundColor: p.border,
+                ),
+                const SizedBox(height: 4),
+                BulkDownloadLine(lessons: book.lessons),
+              ],
+            ),
           ),
         ],
       ),
@@ -225,7 +238,7 @@ class _BabSection extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: const EdgeInsetsDirectional.only(start: 4, end: 4, bottom: 8),
+            padding: const EdgeInsetsDirectional.only(start: 4, end: 6, bottom: 8),
             child: Row(
               children: [
                 Container(
@@ -255,7 +268,11 @@ class _BabSection extends StatelessWidget {
                         height: 1.4,
                       ),
                     ),
-                  ),
+                  )
+                else
+                  const Spacer(),
+                // A single lesson already has its own button.
+                if (group.lessons.length > 1) BulkDownloadIcon(lessons: group.lessons),
               ],
             ),
           ),

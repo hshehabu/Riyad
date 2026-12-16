@@ -1,6 +1,6 @@
 {
   "@@locale": "ar",
-  "appTitle": "رياض الصالحين",
+  "appTitle": "ሪያድ | رياض",
   "teacher": "الشيخ محمد زين بن آدم الحبشي",
   "lessons": "الدروس",
   "lessonN": "الدرس {n}",
@@ -20,6 +20,10 @@
   "downloadFailed": "فشل التحميل. تحقق من الاتصال.",
   "playbackFailed": "تعذر تشغيل هذا الدرس. تحقق من الاتصال أو قم بتحميله.",
   "retry": "إعادة المحاولة",
+  "repeatOff": "بدون تكرار",
+  "repeatAll": "تكرار الكل",
+  "repeatOne": "تكرار الدرس",
+  "fullKitab": "الكتاب كاملًا",
   "speed": "السرعة",
   "previousLesson": "الدرس السابق",
   "nextLesson": "الدرس التالي",
@@ -43,5 +47,11 @@
   "nowPlaying": "قيد الاستماع",
   "paused": "متوقف",
   "kitabN": "الكتاب {n}",
-  "downloads": "التحميلات"
+  "downloads": "التحميلات",
+  "downloadAll": "تحميل الكل",
+  "downloadSize": "{got} من {size} م.ب",
+  "pauseDownload": "إيقاف مؤقت",
+  "resumeDownload": "استئناف",
+  "downloading": "جارٍ التحميل",
+  "downloadPaused": "التحميل متوقف"
 }
