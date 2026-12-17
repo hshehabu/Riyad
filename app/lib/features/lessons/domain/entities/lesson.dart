@@ -18,6 +18,10 @@ class Lesson {
 
   final int number;
 
+  /// The key of downloads and progress, and the name of a downloaded lesson.
+  int get id => number;
+  String get localName => audioFile;
+
   /// File name on the audio host, e.g. "243.mp4".
   final String audioFile;
   final Duration duration;

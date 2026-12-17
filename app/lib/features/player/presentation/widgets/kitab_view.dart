@@ -52,7 +52,7 @@ class KitabView extends StatefulWidget {
   final int startPage, firstPage;
   final int? lastPage;
 
-  /// The page number in the corner, with the way back to the start page.
+  /// The page number in the corner.
   final bool showPageLabel;
   final ValueChanged<int>? onPageChanged;
   final VoidCallback? onTap;
@@ -147,20 +147,7 @@ class KitabViewState extends State<KitabView> {
                       ignoring: widget.focus.value > 0,
                       child: Opacity(opacity: 1 - widget.focus.value, child: child),
                     ),
-                    child: Row(
-                      children: [
-                        _Pill(label: t.pageN(_current)),
-                        if (_current != widget.startPage) ...[
-                          const SizedBox(width: 8),
-                          _Pill(
-                            label: t.goToStartPage,
-                            icon: Icons.bookmark_rounded,
-                            active: true,
-                            onTap: () => goTo(widget.startPage),
-                          ),
-                        ],
-                      ],
-                    ),
+                    child: _PageLabel(t.pageN(_current)),
                   ),
                 ),
             ],
@@ -237,39 +224,25 @@ class _LateSpinner extends StatelessWidget {
   );
 }
 
-/// Design-system pill: neutral (page number) or active (action).
-class _Pill extends StatelessWidget {
-  const _Pill({required this.label, this.icon, this.active = false, this.onTap});
+class _PageLabel extends StatelessWidget {
+  const _PageLabel(this.text);
 
-  final String label;
-  final IconData? icon;
-  final bool active;
-  final VoidCallback? onTap;
+  final String text;
 
   @override
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);
-    return Material(
-      color: active ? p.secondaryNeutral : p.canvas,
-      shape: RoundedRectangleBorder(
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: p.canvas,
         borderRadius: BorderRadius.circular(AppPalette.radius),
-        side: BorderSide(color: active ? p.secondaryBorder : p.border),
+        border: Border.all(color: p.border),
       ),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppPalette.radius),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (icon != null) ...[Icon(icon, size: 16, color: p.primary), const SizedBox(width: 4)],
-              Text(
-                label,
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: active ? p.primary : p.body),
-              ),
-            ],
-          ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        child: Text(
+          text,
+          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: p.body),
         ),
       ),
     );

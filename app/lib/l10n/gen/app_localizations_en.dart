@@ -111,9 +111,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get forward10 => 'Forward 10 seconds';
 
   @override
-  String get goToStartPage => 'Lesson start';
-
-  @override
   String get settings => 'Settings';
 
   @override
@@ -155,7 +152,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String lessonsInKitab(int n) {
-    return '$n lessons';
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n lessons',
+      one: '1 lesson',
+    );
+    return '$_temp0';
   }
 
   @override

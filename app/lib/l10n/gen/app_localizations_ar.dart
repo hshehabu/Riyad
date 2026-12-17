@@ -111,9 +111,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get forward10 => 'تقديم 10 ثوانٍ';
 
   @override
-  String get goToStartPage => 'بداية الدرس';
-
-  @override
   String get settings => 'الإعدادات';
 
   @override

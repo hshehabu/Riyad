@@ -64,6 +64,13 @@ void main() {
       }
       await loader.load();
     }
+    // The phone's own font, for Latin letters and digits.
+    final cache = '${File(Platform.resolvedExecutable).parent.parent.parent.path}/material_fonts';
+    final roboto = FontLoader('sans-serif');
+    for (final f in const ['Roboto-Regular.ttf', 'Roboto-Medium.ttf', 'Roboto-Bold.ttf']) {
+      roboto.addFont(File('$cache/$f').readAsBytes().then(ByteData.sublistView));
+    }
+    await roboto.load();
   });
 
   for (final (phone, bar) in [('buttons', 48.0), ('gestures', 16.0), ('no bar', 0.0)]) {
@@ -91,7 +98,7 @@ void main() {
                 positionProvider.overrideWith((ref) => const Stream.empty()),
               ],
               child: MaterialApp(
-                theme: AppTheme.light(),
+                theme: AppTheme.light(arabic: true),
                 locale: const Locale('ar'), // short labels: the switch uses the phone's font, drawn extra wide in tests
                 localizationsDelegates: AppLocalizations.localizationsDelegates,
                 supportedLocales: AppLocalizations.supportedLocales,

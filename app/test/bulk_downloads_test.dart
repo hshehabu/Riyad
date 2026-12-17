@@ -57,6 +57,9 @@ class _ManualRepo implements DownloadsRepository {
   Future<void> delete(String path) async {}
 
   @override
+  Future<Uri> listenUri(Lesson lesson) async => Uri.parse('http://phone/${lesson.localName}');
+
+  @override
   Future<void> discardPartial(Lesson lesson) async => discarded.add(lesson.number);
 
   @override
@@ -190,10 +193,8 @@ void main() {
       directory: dir,
     );
     final l = _lesson(5, size: 10);
-    await expectLater(repo.download(l, onProgress: (_) {}).done, throwsA(anything));
-    expect(await repo.partials(), {5: 4});
     final path = await repo.download(l, onProgress: (_) {}).done;
-    expect(server.ranges, [null, 'bytes=4-']);
+    expect(server.ranges, ['bytes=0-9', 'bytes=4-9']);
     expect(File(path).readAsBytesSync(), [for (var i = 0; i < 10; i++) i]);
   });
 }

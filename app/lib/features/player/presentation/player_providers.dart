@@ -22,7 +22,7 @@ final audioPlayerRepositoryProvider = Provider<AudioPlayerRepository>((ref) {
   return player;
 });
 
-final buildAudioTrackProvider = Provider((ref) => BuildAudioTrack(remoteUris: ref.watch(audioHostsProvider).urisFor));
+final buildAudioTrackProvider = Provider((ref) => const BuildAudioTrack());
 final seekTargetProvider = Provider((ref) => const SeekTarget());
 
 final positionProvider = StreamProvider<Duration>((ref) => ref.watch(audioPlayerRepositoryProvider).positionStream);
@@ -35,8 +35,7 @@ final playerProvider = NotifierProvider<PlayerController, NowPlaying>(PlayerCont
 class PlayerController extends Notifier<NowPlaying> {
   DateTime _lastSave = DateTime.fromMillisecondsSinceEpoch(0);
 
-  /// The loaded lesson comes from the network (not a downloaded file).
-  bool _streaming = false;
+  DateTime _lastSaving = DateTime.fromMillisecondsSinceEpoch(0);
 
   AudioPlayerRepository get _audio => ref.read(audioPlayerRepositoryProvider);
 
@@ -47,14 +46,14 @@ class PlayerController extends Notifier<NowPlaying> {
     final subs = [
       audio.positionStream.listen((pos) {
         if (DateTime.now().difference(_lastSave) >= AudioConfig.saveEvery) _save(pos);
+        // The connection may be back.
+        if (audio.playing && DateTime.now().difference(_lastSaving) >= AudioConfig.retrySaving) _saveAudio();
       }),
       audio.stateStream.listen((s) {
         if (!s.playing || s.phase == PlaybackPhase.completed) _save(audio.position);
         if (s.phase == PlaybackPhase.completed && s.playing) _onEnd();
       }),
     ];
-    // A download of the lesson being played finished: continue from the file.
-    ref.listen(downloadsProvider, (_, _) => _useDownloadedFile());
     ref.onDispose(() {
       for (final s in subs) {
         s.cancel();
@@ -67,7 +66,15 @@ class PlayerController extends Notifier<NowPlaying> {
     final lesson = state.lesson;
     if (lesson == null) return;
     _lastSave = DateTime.now();
-    ref.read(progressProvider.notifier).record(lesson.number, position, _audio.duration ?? lesson.duration);
+    ref.read(progressProvider.notifier).record(lesson.id, position, _audio.duration ?? lesson.duration);
+  }
+
+  /// Keep what is being listened to on the phone (see [DownloadsController.saveWhileListening]).
+  void _saveAudio() {
+    final lesson = state.lesson;
+    if (lesson == null || state.failed) return;
+    _lastSaving = DateTime.now();
+    ref.read(downloadsProvider.notifier).saveWhileListening(lesson);
   }
 
   /// The lesson played to its end.
@@ -90,8 +97,8 @@ class PlayerController extends Notifier<NowPlaying> {
   /// the loaded lesson nothing changes: a paused lesson stays paused (opening the
   /// page from the now-playing bar only shows the kitab).
   Future<void> open(Lesson lesson, {bool autoplay = true}) async {
-    ref.read(progressProvider.notifier).opened(lesson.number);
-    if (state.lesson == lesson && !state.failed) return _useDownloadedFile();
+    ref.read(progressProvider.notifier).opened(lesson.id);
+    if (state.lesson == lesson && !state.failed) return;
     _save(_audio.position); // remember the previous lesson's position first
     state = NowPlaying(lesson: lesson);
 
@@ -100,42 +107,21 @@ class PlayerController extends Notifier<NowPlaying> {
     final downloads = ref.read(downloadsProvider.notifier);
     await ref.read(downloadsProvider.future);
     if (state.lesson != lesson) return; // another lesson was opened meanwhile
-    final localPath = downloads.localPath(lesson.number);
-    final track = ref.read(buildAudioTrackProvider)(lesson, localPath: localPath);
-    final start = ref.read(resumePositionProvider)(ref.read(progressProvider), lesson.number, lesson.duration);
+    final localPath = downloads.localPath(lesson.id);
+    final uri = localPath != null ? Uri.file(localPath) : await ref.read(downloadsRepositoryProvider).listenUri(lesson);
+    if (state.lesson != lesson) return;
+    final track = ref.read(buildAudioTrackProvider)(lesson, uri);
+    final start = ref.read(resumePositionProvider)(ref.read(progressProvider), lesson.id, lesson.duration);
     try {
-      _streaming = localPath == null;
       await _audio.load(track, start: start);
+      if (state.lesson != lesson) return;
+      _saveAudio(); // only now: the player's place comes first
       if (autoplay) unawaited(_audio.play());
     } on AudioLoadFailed {
       // The audio may have moved since the app was started: be ready for "try again".
-      if (_streaming) unawaited(ref.read(audioHostsProvider).refresh());
+      if (localPath == null) unawaited(ref.read(audioHostsProvider).refresh());
       if (state.lesson == lesson) state = NowPlaying(lesson: lesson, failed: true);
     }
-  }
-
-  /// Switch the loaded lesson from the stream to its downloaded file, at the same
-  /// position and play/pause state, so seeking no longer needs the network.
-  Future<void> _useDownloadedFile() async {
-    final lesson = state.lesson;
-    if (lesson == null || !_streaming || state.failed) return;
-    final path = ref.read(downloadsProvider.notifier).localPath(lesson.number);
-    if (path == null) return;
-    _streaming = false;
-    final wasPlaying = _audio.playing, at = _audio.position;
-    final build = ref.read(buildAudioTrackProvider);
-    try {
-      await _audio.load(build(lesson, localPath: path), start: at);
-    } on AudioLoadFailed {
-      _streaming = true; // unreadable file: go back to the stream
-      try {
-        await _audio.load(build(lesson), start: at);
-      } on AudioLoadFailed {
-        if (state.lesson == lesson) state = NowPlaying(lesson: lesson, failed: true);
-        return;
-      }
-    }
-    if (wasPlaying && state.lesson == lesson) unawaited(_audio.play());
   }
 
   Future<void> retry() async {

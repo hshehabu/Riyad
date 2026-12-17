@@ -95,10 +95,10 @@ void main() {
   });
 
   group('player', () {
-    final build = BuildAudioTrack(remoteUris: (f) => [Uri.parse('https://host/riyad/').resolve(f)]);
-    test('streams when not downloaded, plays the file when it is', () {
-      expect(build(lesson(7, 1)).uris.single.toString(), 'https://host/riyad/007.mp4');
-      expect(build(lesson(7, 1), localPath: '/data/lessons/007.mp4').uris.single.scheme, 'file');
+    test('a track carries what the lock screen shows', () {
+      final track = const BuildAudioTrack()(lesson(7, 1), Uri.file('/data/lessons/1.mp4'));
+      expect(track.id, '7');
+      expect(track.title, endsWith('· 7'));
     });
     test('SeekTarget clamps to the lesson', () {
       const seek = SeekTarget();

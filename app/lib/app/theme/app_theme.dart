@@ -8,21 +8,18 @@ import '../../features/settings/domain/entities/app_settings.dart';
 /// flat surfaces, 1px borders instead of shadows, 4.8px corners, Tajawal
 /// (+ Noto Sans Ethiopic for Amharic).
 abstract final class AppTheme {
-  static ThemeData light() => build(AppPalette.light);
+  /// [arabic]: the interface is in Arabic.
+  static ThemeData light({bool arabic = false}) => build(AppPalette.light, arabic: arabic);
 
-  static ThemeData dark() => build(AppPalette.dark);
+  static ThemeData dark({bool arabic = false}) => build(AppPalette.dark, arabic: arabic);
 
-  static ThemeData sepia() => build(AppPalette.sepia);
+  static ThemeData sepia({bool arabic = false}) => build(AppPalette.sepia, arabic: arabic);
 
-  static TextStyle _ui({double? size, FontWeight? weight, Color? color}) => TextStyle(
-    fontFamily: UiFonts.interface,
-    fontFamilyFallback: UiFonts.fallback,
-    fontSize: size,
-    fontWeight: weight,
-    color: color,
-  );
-
-  static ThemeData build(AppPalette p) {
+  static ThemeData build(AppPalette p, {bool arabic = false}) {
+    final family = arabic ? UiFonts.arabic : UiFonts.latin;
+    final fallback = arabic ? UiFonts.fallback : UiFonts.latinFallback;
+    TextStyle ui({double? size, FontWeight? weight, Color? color}) =>
+        TextStyle(fontFamily: family, fontFamilyFallback: fallback, fontSize: size, fontWeight: weight, color: color);
     final colors = ColorScheme(
       brightness: p.brightness,
       primary: p.primary,
@@ -53,17 +50,12 @@ abstract final class AppTheme {
     );
     const radius = BorderRadius.all(Radius.circular(AppPalette.radius));
     final border = BorderSide(color: p.border);
-    final base = ThemeData(
-      useMaterial3: true,
-      colorScheme: colors,
-      fontFamily: UiFonts.interface,
-      fontFamilyFallback: UiFonts.fallback,
-    );
+    final base = ThemeData(useMaterial3: true, colorScheme: colors, fontFamily: family, fontFamilyFallback: fallback);
     final text = base.textTheme.apply(
       bodyColor: p.body,
       displayColor: p.title,
-      fontFamily: UiFonts.interface,
-      fontFamilyFallback: UiFonts.fallback,
+      fontFamily: family,
+      fontFamilyFallback: fallback,
     );
 
     return base.copyWith(
@@ -83,7 +75,7 @@ abstract final class AppTheme {
         scrolledUnderElevation: 0,
         centerTitle: false,
         shape: Border(bottom: BorderSide(color: p.secondaryNeutral)),
-        titleTextStyle: _ui(size: 20, weight: FontWeight.w700, color: p.title),
+        titleTextStyle: ui(size: 20, weight: FontWeight.w700, color: p.title),
       ),
       cardTheme: CardThemeData(
         elevation: 0,
@@ -94,16 +86,16 @@ abstract final class AppTheme {
       ),
       listTileTheme: ListTileThemeData(
         iconColor: p.muted,
-        titleTextStyle: _ui(size: 16, weight: FontWeight.w500, color: p.title),
-        subtitleTextStyle: _ui(size: 13, color: p.muted),
+        titleTextStyle: ui(size: 16, weight: FontWeight.w500, color: p.title),
+        subtitleTextStyle: ui(size: 13, color: p.muted),
       ),
       chipTheme: ChipThemeData(
         backgroundColor: p.controlSurface,
         selectedColor: p.secondaryNeutral,
         side: border,
         shape: const RoundedRectangleBorder(borderRadius: radius),
-        labelStyle: _ui(size: 13, weight: FontWeight.w500, color: p.body),
-        secondaryLabelStyle: _ui(size: 13, weight: FontWeight.w700, color: p.primary),
+        labelStyle: ui(size: 13, weight: FontWeight.w500, color: p.body),
+        secondaryLabelStyle: ui(size: 13, weight: FontWeight.w700, color: p.primary),
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         showCheckmark: false,
         elevation: 0,
@@ -155,7 +147,7 @@ abstract final class AppTheme {
         color: p.canvas,
         elevation: 0,
         shape: RoundedRectangleBorder(borderRadius: radius, side: border),
-        textStyle: _ui(size: 14, color: p.body),
+        textStyle: ui(size: 14, color: p.body),
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: p.canvas,
@@ -176,7 +168,7 @@ abstract final class AppTheme {
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         backgroundColor: p.toast,
-        contentTextStyle: _ui(color: p.onToast),
+        contentTextStyle: ui(color: p.onToast),
         elevation: 0,
         shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(6))),
       ),
@@ -197,10 +189,11 @@ abstract final class AppTheme {
   }
 
   /// (light theme, dark theme, mode) for MaterialApp.
-  static (ThemeData, ThemeData, ThemeMode) forPreference(ThemePreference preference) => switch (preference) {
-    ThemePreference.system => (light(), dark(), ThemeMode.system),
-    ThemePreference.light => (light(), dark(), ThemeMode.light),
-    ThemePreference.dark => (light(), dark(), ThemeMode.dark),
-    ThemePreference.sepia => (sepia(), dark(), ThemeMode.light),
-  };
+  static (ThemeData, ThemeData, ThemeMode) forPreference(ThemePreference preference, {bool arabic = false}) =>
+      switch (preference) {
+        ThemePreference.system => (light(arabic: arabic), dark(arabic: arabic), ThemeMode.system),
+        ThemePreference.light => (light(arabic: arabic), dark(arabic: arabic), ThemeMode.light),
+        ThemePreference.dark => (light(arabic: arabic), dark(arabic: arabic), ThemeMode.dark),
+        ThemePreference.sepia => (sepia(arabic: arabic), dark(arabic: arabic), ThemeMode.light),
+      };
 }

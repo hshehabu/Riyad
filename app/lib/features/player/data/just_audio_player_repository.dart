@@ -11,7 +11,9 @@ import '../domain/repositories/audio_player_repository.dart';
 class JustAudioPlayerRepository implements AudioPlayerRepository {
   JustAudioPlayerRepository() : _player = ja.AudioPlayer() {
     _subs = [
-      _player.errorStream.listen((_) => _switchAddress()),
+      _player.errorStream.listen((_) {
+        if (!_loading) _stopped = true;
+      }),
       _player.positionStream.listen((at) {
         if (_player.processingState != ja.ProcessingState.idle) _lastPosition = at;
       }),
@@ -21,9 +23,10 @@ class JustAudioPlayerRepository implements AudioPlayerRepository {
   final ja.AudioPlayer _player;
   late final List<StreamSubscription<Object?>> _subs;
 
-  /// The loaded track and the addresses of it not tried yet.
   AudioTrack? _track;
-  List<Uri> _untried = const [];
+
+  /// Playback stopped on an error (the connection was lost and the rest is not saved).
+  bool _stopped = false;
   bool _loading = false;
 
   /// Where playback was before an error (the engine forgets it).
@@ -58,50 +61,24 @@ class JustAudioPlayerRepository implements AudioPlayerRepository {
   bool get playing => _player.playing;
 
   @override
-  Future<void> load(AudioTrack track, {Duration start = Duration.zero}) {
+  Future<void> load(AudioTrack track, {Duration start = Duration.zero}) async {
     _track = track;
-    _untried = track.uris;
-    return _loadNext(track, start);
-  }
-
-  /// Open [track] from the first untried address that works.
-  Future<void> _loadNext(AudioTrack track, Duration start) async {
     _loading = true;
-    Object cause = StateError('no address');
-    while (_untried.isNotEmpty) {
-      final uri = _untried.first;
-      _untried = _untried.sublist(1);
-      try {
-        await _player.setAudioSource(_source(track, uri), initialPosition: start);
-        if (identical(_track, track)) _loading = false;
-        return;
-      } on ja.PlayerInterruptedException {
-        return; // a newer load replaced this one: not an error
-      } on ja.PlayerException catch (e) {
-        if (!identical(_track, track)) return;
-        cause = e;
-      }
-    }
-    _loading = false;
-    throw AudioLoadFailed(cause);
-  }
-
-  /// The address in use stopped working in the middle of a lesson: continue from the next
-  /// one at the same place. Each is tried once, so a lost connection cannot loop.
-  Future<void> _switchAddress() async {
-    final track = _track;
-    if (_loading || track == null || _untried.isEmpty) return;
-    final wasPlaying = _player.playing;
+    _stopped = false;
     try {
-      await _loadNext(track, _lastPosition);
-    } on AudioLoadFailed {
-      return;
+      await _player.setAudioSource(_source(track), initialPosition: start);
+    } on ja.PlayerInterruptedException {
+      return; // a newer load replaced this one: not an error
+    } on ja.PlayerException catch (e) {
+      if (!identical(_track, track)) return;
+      throw AudioLoadFailed(e);
+    } finally {
+      if (identical(_track, track)) _loading = false;
     }
-    if (wasPlaying && identical(_track, track)) unawaited(_player.play());
   }
 
-  ja.AudioSource _source(AudioTrack track, Uri uri) => ja.AudioSource.uri(
-    uri,
+  ja.AudioSource _source(AudioTrack track) => ja.AudioSource.uri(
+    track.uri,
     tag: MediaItem(
       id: track.id,
       title: track.title,
@@ -112,13 +89,30 @@ class JustAudioPlayerRepository implements AudioPlayerRepository {
   );
 
   @override
-  Future<void> play() => _player.play();
+  Future<void> play() async {
+    final track = _track;
+    if (_stopped && track != null) {
+      final at = _lastPosition;
+      try {
+        await load(track, start: at);
+      } on AudioLoadFailed {
+        _stopped = true; // still no connection: the next tap tries again
+        _lastPosition = at;
+        return _player.pause();
+      }
+      if (!identical(_track, track)) return;
+    }
+    await _player.play();
+  }
 
   @override
   Future<void> pause() => _player.pause();
 
   @override
-  Future<void> seek(Duration to) => _player.seek(to);
+  Future<void> seek(Duration to) {
+    if (_stopped) _lastPosition = to;
+    return _player.seek(to);
+  }
 
   @override
   Future<void> setSpeed(double speed) => _player.setSpeed(speed);

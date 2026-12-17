@@ -24,6 +24,9 @@ abstract final class AudioConfig {
 
   /// Progress is saved this often while playing (and always on pause/stop).
   static const saveEvery = Duration(seconds: 5);
+
+  /// After a lost connection, saving the lesson being played is tried again this often.
+  static const retrySaving = Duration(seconds: 20);
 }
 
 abstract final class ContentConfig {
@@ -39,14 +42,20 @@ abstract final class ContentConfig {
   static const logoAsset = 'assets/brand/sheikh_logo.jpg';
 }
 
-/// Bundled OFL fonts, declared in pubspec.yaml.
+/// Bundled OFL fonts, declared in pubspec.yaml, and the phone's own.
 abstract final class UiFonts {
-  /// Interface text (design system).
-  static const interface = 'Tajawal';
+  /// Arabic interface text.
+  static const arabic = 'Tajawal';
+
+  /// Latin letters and digits: the phone's own font, by Android's name for it (adds nothing to the app).
+  static const latin = 'sans-serif';
 
   /// Classical Arabic: book and chapter titles.
   static const classical = 'Amiri';
 
-  /// Tajawal has no Ethiopic glyphs; Amharic text falls back to this.
-  static const fallback = <String>['NotoSansEthiopic'];
+  /// Tajawal has no Ethiopic glyphs and no ﷺ; those come from these.
+  static const fallback = <String>['NotoSansEthiopic', classical];
+
+  /// That one is not relied on for Arabic and Ethiopic.
+  static const latinFallback = <String>[arabic, ...fallback];
 }

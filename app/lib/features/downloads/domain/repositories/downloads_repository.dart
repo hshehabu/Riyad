@@ -11,6 +11,10 @@ abstract interface class DownloadsRepository {
   /// Continues after the bytes a paused or interrupted download left behind.
   DownloadTask download(Lesson lesson, {required void Function(double progress) onProgress});
 
+  /// An address on this phone to listen to the lesson. What is saved is played from the
+  /// phone; the rest comes from the network once, and is saved on the way.
+  Future<Uri> listenUri(Lesson lesson);
+
   Future<void> delete(String path);
 
   /// Drop what a paused or interrupted download left behind.

@@ -33,6 +33,9 @@ class _StuckRepo implements DownloadsRepository {
   Future<void> delete(String path) async => deleted.add(path);
 
   @override
+  Future<Uri> listenUri(Lesson lesson) async => Uri.parse('http://phone/${lesson.localName}');
+
+  @override
   Future<void> discardPartial(Lesson lesson) async {}
 
   @override

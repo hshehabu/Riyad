@@ -108,11 +108,11 @@ class _EnginePlayer extends AudioPlayerPlatform {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  Future<void> settle() => Future<void>.delayed(const Duration(milliseconds: 60));
+  Future<void> settle() => Future<void>.delayed(const Duration(milliseconds: 250));
 
   final track = AudioTrack(
     id: '1',
-    uris: [Uri.parse('https://main/1.mp4'), Uri.parse('https://backup/1.mp4')],
+    uri: Uri.parse('http://phone/1.mp4'),
     title: 'dars',
     duration: const Duration(minutes: 40),
   );
@@ -125,47 +125,32 @@ void main() {
   });
   tearDown(() => audio.dispose());
 
-  List<String> hosts() => [for (final (host, _) in engine.loads) host];
-
-  test('opens from the backup when the main address fails', () async {
-    engine.broken.add('main');
-    await audio.load(track, start: const Duration(minutes: 3));
-    await settle();
-    expect(engine.loads, [('main', const Duration(minutes: 3)), ('backup', const Duration(minutes: 3))]);
-  });
-
-  test('reports a failure once every address has failed, without trying again', () async {
-    engine.broken.addAll(['main', 'backup']);
+  test('a lesson that cannot be opened is reported once', () async {
+    engine.broken.add('phone');
     await expectLater(audio.load(track), throwsA(isA<AudioLoadFailed>()));
     await settle();
-    expect(hosts(), ['main', 'backup']);
+    expect(engine.loads, hasLength(1));
   });
 
-  test('a connection lost in the middle continues from the backup at the same place', () async {
+  test('after a lost connection, play goes on at the same place', () async {
     await audio.load(track);
     unawaited(audio.play());
     await settle();
     await audio.seek(const Duration(minutes: 20));
     await settle();
-    engine.broken.add('main');
+    engine.broken.add('phone');
     engine.player.send(ProcessingStateMessage.idle, Duration.zero, error: 0);
     await settle();
-    expect(hosts(), ['main', 'backup']);
+    expect(engine.loads, hasLength(1)); // it waits for the student
+
+    unawaited(audio.play()); // still no connection
+    await settle();
+    expect(audio.playing, isFalse);
+
+    engine.broken.clear();
+    unawaited(audio.play());
+    await settle();
     expect(engine.loads.last.$2!.inMinutes, 20);
     expect(audio.playing, isTrue);
-
-    // The backup fails too: no endless switching.
-    engine.player.send(ProcessingStateMessage.idle, Duration.zero, error: 0);
-    await settle();
-    expect(hosts(), ['main', 'backup']);
-  });
-
-  test('a paused lesson stays paused after a switch', () async {
-    await audio.load(track);
-    await settle();
-    engine.player.send(ProcessingStateMessage.idle, Duration.zero, error: 0);
-    await settle();
-    expect(hosts(), ['main', 'backup']);
-    expect(audio.playing, isFalse);
   });
 }

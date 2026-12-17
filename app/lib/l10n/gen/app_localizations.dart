@@ -274,12 +274,6 @@ abstract class AppLocalizations {
   /// **'Forward 10 seconds'**
   String get forward10;
 
-  /// No description provided for @goToStartPage.
-  ///
-  /// In en, this message translates to:
-  /// **'Lesson start'**
-  String get goToStartPage;
-
   /// No description provided for @settings.
   ///
   /// In en, this message translates to:
@@ -355,7 +349,7 @@ abstract class AppLocalizations {
   /// No description provided for @lessonsInKitab.
   ///
   /// In en, this message translates to:
-  /// **'{n} lessons'**
+  /// **'{n, plural, =1{1 lesson} other{{n} lessons}}'**
   String lessonsInKitab(int n);
 
   /// No description provided for @notTaughtYet.

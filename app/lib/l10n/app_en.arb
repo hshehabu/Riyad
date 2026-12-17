@@ -81,7 +81,6 @@
   "nextLesson": "Next lesson",
   "back10": "Back 10 seconds",
   "forward10": "Forward 10 seconds",
-  "goToStartPage": "Lesson start",
   "settings": "Settings",
   "language": "Language",
   "systemLanguage": "Phone language",
@@ -108,7 +107,7 @@
   },
   "viewKutub": "Books",
   "viewAll": "All lessons",
-  "lessonsInKitab": "{n} lessons",
+  "lessonsInKitab": "{n, plural, =1{1 lesson} other{{n} lessons}}",
   "notTaughtYet": "Coming soon",
   "@lessonsInKitab": {
     "placeholders": {
