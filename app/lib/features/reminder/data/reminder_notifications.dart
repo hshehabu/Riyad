@@ -17,7 +17,14 @@ class ReminderNotifications {
   /// A tap on the reminder while the app is running.
   Stream<void> get taps => _taps.stream;
 
+  /// Never stops the app from starting: without it there is only no reminder.
   Future<void> init() async {
+    try {
+      await _init();
+    } catch (_) {}
+  }
+
+  Future<void> _init() async {
     // The phone's own offset, named so Android understands it ("+03:00"): no time zone
     // database in the app. Scheduled again at every start, so a clock change is caught.
     final offset = DateTime.now().timeZoneOffset;
@@ -39,11 +46,16 @@ class ReminderNotifications {
   }
 
   /// Asks the phone (Android 13 and later) to show notifications; false when refused.
-  Future<bool> allow() async =>
-      await _plugin
-          .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
-          ?.requestNotificationsPermission() ??
-      true;
+  Future<bool> allow() async {
+    try {
+      return await _plugin
+              .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
+              ?.requestNotificationsPermission() ??
+          true;
+    } catch (_) {
+      return false;
+    }
+  }
 
   /// Every day at [minutes] after midnight, replacing the one before.
   Future<void> daily(int minutes, {required String title, required String body, required String channel}) async {
