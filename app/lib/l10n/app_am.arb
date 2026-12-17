@@ -52,5 +52,6 @@
   "pauseDownload": "ለጊዜው አቁም",
   "resumeDownload": "ቀጥል",
   "downloading": "እየወረደ ነው",
-  "downloadPaused": "ማውረዱ ቆሟል"
+  "downloadPaused": "ማውረዱ ቆሟል",
+  "lessonExplains": "ይህን ገጽ የሚያብራራው ክፍል"
 }

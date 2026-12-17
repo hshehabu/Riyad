@@ -190,4 +190,7 @@ class AppLocalizationsAm extends AppLocalizations {
 
   @override
   String get downloadPaused => 'ማውረዱ ቆሟል';
+
+  @override
+  String get lessonExplains => 'ይህን ገጽ የሚያብራራው ክፍል';
 }

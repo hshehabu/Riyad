@@ -6,6 +6,7 @@ import '../../domain/entities/kitab.dart';
 import '../../domain/entities/lesson.dart';
 import '../../domain/repositories/lessons_repository.dart';
 import '../../domain/usecases/adjacent_lesson.dart';
+import '../../domain/usecases/lesson_for_page.dart';
 import '../../domain/usecases/group_lessons.dart';
 import '../../domain/usecases/search_lessons.dart';
 
@@ -15,6 +16,7 @@ final lessonsRepositoryProvider = Provider<LessonsRepository>(
 
 final searchLessonsProvider = Provider((ref) => const SearchLessons());
 final adjacentLessonProvider = Provider((ref) => const AdjacentLesson());
+final lessonForPageProvider = Provider((ref) => const LessonForPage());
 
 final lessonsProvider = FutureProvider<List<Lesson>>((ref) => ref.watch(lessonsRepositoryProvider).all());
 

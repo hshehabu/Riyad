@@ -4,10 +4,14 @@ import 'package:pdfrx/pdfrx.dart';
 
 import '../../../../core/config/app_config.dart';
 import '../../../../core/storage/preferences_provider.dart';
+import '../../../../core/theme/app_palette.dart';
 import '../../../../core/widgets/soft_back_button.dart';
+import '../../../../l10n/gen/app_localizations.dart';
+import '../../../lessons/presentation/providers/lessons_providers.dart';
 import '../widgets/kitab_scaffold.dart';
 import '../widgets/kitab_view.dart';
 import '../widgets/page_slider.dart';
+import 'lesson_page.dart';
 
 /// The full kitab, for reading without the player. Audio that is playing goes on.
 /// The page is remembered for the next time.
@@ -67,6 +71,10 @@ class _KitabReaderPageState extends ConsumerState<KitabReaderPage> {
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(fontFamily: UiFonts.classical, fontSize: 20, fontWeight: FontWeight.w700),
         ),
+        actions: [
+          _LessonButton(page: _page),
+          const SizedBox(width: 4),
+        ],
       ),
       kitab: (landscape, focus, toggleFocus) => Stack(
         children: [
@@ -98,6 +106,39 @@ class _KitabReaderPageState extends ConsumerState<KitabReaderPage> {
           onGo: (page) => _view.currentState?.goTo(page),
         ),
       ),
+    );
+  }
+}
+
+/// The lesson that explains the page in view: tap to listen to it.
+class _LessonButton extends ConsumerWidget {
+  const _LessonButton({required this.page});
+
+  final ValueNotifier<int> page;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final lessons = ref.watch(lessonsProvider).value ?? const [];
+    final lessonFor = ref.watch(lessonForPageProvider);
+    return ValueListenableBuilder(
+      valueListenable: page,
+      builder: (context, page, _) {
+        final lesson = lessonFor(lessons, page);
+        if (lesson == null) return const SizedBox.shrink();
+        return Tooltip(
+          message: AppLocalizations.of(context).lessonExplains,
+          child: TextButton.icon(
+            onPressed: () => LessonPage.open(context, lesson.id),
+            icon: const Icon(Icons.headphones_rounded, size: 18),
+            label: Text('${lesson.number}'),
+            style: TextButton.styleFrom(
+              foregroundColor: AppPalette.of(context).primary,
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              minimumSize: const Size(0, 40),
+            ),
+          ),
+        );
+      },
     );
   }
 }

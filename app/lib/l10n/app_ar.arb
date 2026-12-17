@@ -52,5 +52,6 @@
   "pauseDownload": "إيقاف مؤقت",
   "resumeDownload": "استئناف",
   "downloading": "جارٍ التحميل",
-  "downloadPaused": "التحميل متوقف"
+  "downloadPaused": "التحميل متوقف",
+  "lessonExplains": "الدرس الذي يشرح هذه الصفحة"
 }

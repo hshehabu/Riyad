@@ -197,4 +197,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get downloadPaused => 'Download paused';
+
+  @override
+  String get lessonExplains => 'The lesson that explains this page';
 }

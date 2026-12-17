@@ -142,5 +142,6 @@
     }
   },
   "downloading": "Downloading",
-  "downloadPaused": "Download paused"
+  "downloadPaused": "Download paused",
+  "lessonExplains": "The lesson that explains this page"
 }

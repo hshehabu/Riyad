@@ -191,4 +191,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get downloadPaused => 'التحميل متوقف';
+
+  @override
+  String get lessonExplains => 'الدرس الذي يشرح هذه الصفحة';
 }
