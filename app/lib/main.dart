@@ -11,6 +11,8 @@ import 'core/storage/preferences_provider.dart';
 import 'features/lessons/data/datasources/lessons_asset_data_source.dart';
 import 'features/lessons/data/repositories/lessons_repository_impl.dart';
 import 'features/lessons/presentation/providers/lessons_providers.dart';
+import 'features/reminder/data/reminder_notifications.dart';
+import 'features/reminder/presentation/reminder_providers.dart';
 import 'features/player/presentation/widgets/kitab_view.dart';
 
 Future<void> main() async {
@@ -20,7 +22,8 @@ Future<void> main() async {
   // lock-screen controls (must precede any AudioPlayer), the preferences (theme, language,
   // progress), and the bundled lesson catalogue.
   final lessons = LessonsRepositoryImpl(const LessonsAssetDataSource());
-  final (_, preferences, _) = await (
+  final reminder = ReminderNotifications();
+  final (_, preferences, _, _) = await (
     JustAudioBackground.init(
       androidNotificationChannelId: 'com.muhammedzain.riyad.audio',
       androidNotificationChannelName: 'Dars playback',
@@ -28,6 +31,7 @@ Future<void> main() async {
     ),
     SharedPreferencesWithCache.create(cacheOptions: const SharedPreferencesWithCacheOptions()),
     lessons.kutub(), // so the first frame shows the list, not a spinner
+    reminder.init(), // and whether a tap on the reminder opened the app
   ).wait;
 
   final hosts = AudioHosts(preferences);
@@ -36,6 +40,7 @@ Future<void> main() async {
       overrides: [
         audioHostsProvider.overrideWithValue(hosts),
         preferencesProvider.overrideWithValue(preferences),
+        reminderNotificationsProvider.overrideWithValue(reminder),
         lessonsRepositoryProvider.overrideWithValue(lessons),
       ],
       child: const RiyadApp(),

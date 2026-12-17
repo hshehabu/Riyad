@@ -14,6 +14,7 @@ import '../data/just_audio_player_repository.dart';
 import '../domain/entities/playback.dart';
 import '../domain/repositories/audio_player_repository.dart';
 import '../domain/usecases/build_audio_track.dart';
+import '../../study/presentation/study_providers.dart';
 
 /// The single audio engine of the app.
 final audioPlayerRepositoryProvider = Provider<AudioPlayerRepository>((ref) {
@@ -150,6 +151,6 @@ class PlayerController extends Notifier<NowPlaying> {
     final all = ref.read(lessonsProvider).value;
     if (current == null || all == null) return;
     final next = ref.read(adjacentLessonProvider)(all, current, direction);
-    if (next != null) await open(next);
+    if (next != null && ref.read(lockedByProvider(next.id)) == null) await open(next);
   }
 }

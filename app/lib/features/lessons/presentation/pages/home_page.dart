@@ -12,7 +12,7 @@ import '../../../player/presentation/widgets/mini_player.dart';
 import '../../../progress/presentation/progress_providers.dart';
 import '../../../settings/domain/entities/app_settings.dart';
 import '../../../settings/presentation/settings_providers.dart';
-import '../../../settings/presentation/widgets/settings_sheet.dart';
+import '../../../settings/presentation/pages/settings_page.dart';
 import '../providers/lessons_providers.dart';
 import '../widgets/continue_card.dart';
 import '../widgets/kitab_tile.dart';
@@ -129,7 +129,7 @@ class _HomePageState extends ConsumerState<HomePage> with RouteAware {
                   IconButton(
                     tooltip: t.settings,
                     icon: const Icon(Icons.tune_rounded),
-                    onPressed: () => showSettingsSheet(context),
+                    onPressed: () => SettingsPage.open(context),
                   ),
                 ],
               ),

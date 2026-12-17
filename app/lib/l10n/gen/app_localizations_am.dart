@@ -193,4 +193,43 @@ class AppLocalizationsAm extends AppLocalizations {
 
   @override
   String get lessonExplains => 'ይህን ገጽ የሚያብራራው ክፍል';
+
+  @override
+  String get studySection => 'ጥናት';
+
+  @override
+  String get stepByStep => 'ደረጃ በደረጃ';
+
+  @override
+  String get stepByStepHelp =>
+      'እያንዳንዱ ክፍል የሚከፈተው ከበፊቱ ያለውን ሲጨርሱ ነው። ማውረድ ሁልጊዜ ይቻላል።';
+
+  @override
+  String get dailyReminder => 'የዕለት ማስታወሻ';
+
+  @override
+  String get reminderHelp => 'በመረጡት ሰዓት የሚመጣ ማሳወቂያ ቀጣዩን ክፍል በቀጥታ ይከፍታል።';
+
+  @override
+  String get notificationsOff =>
+      'ለዚህ መተግበሪያ ማሳወቂያ ተዘግቷል። በስልኩ ቅንብሮች ውስጥ ይክፈቱት።';
+
+  @override
+  String get reminderTitle => 'የትምህርት ሰዓት ደርሷል';
+
+  @override
+  String reminderNext(int n) {
+    return 'ክፍል $n ይጠብቅዎታል';
+  }
+
+  @override
+  String finishFirst(int n) {
+    return 'መጀመሪያ ክፍል $nን ይጨርሱ';
+  }
+
+  @override
+  String get openLesson => 'ክፈት';
+
+  @override
+  String get upNext => 'ቀጣዩ ክፍል';
 }

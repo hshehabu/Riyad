@@ -8,6 +8,7 @@ import '../../../../l10n/gen/app_localizations.dart';
 import '../../../settings/domain/entities/app_settings.dart';
 import '../../../settings/presentation/settings_providers.dart';
 import '../player_providers.dart';
+import '../../../study/presentation/study_providers.dart';
 
 /// Seek bar + transport controls under the kitab. Media controls keep LTR order in
 /// every language (Material guidance: playback controls are not mirrored).
@@ -61,10 +62,11 @@ class PlayerPanel extends ConsumerWidget {
       icon: const Icon(Icons.forward_10_rounded),
       onPressed: () => ctrl.seekBy(AudioConfig.skip),
     );
+    final waitFor = ref.watch(nextLockedByProvider);
     final next = IconButton(
       tooltip: t.nextLesson,
-      icon: const Icon(Icons.skip_next_rounded),
-      onPressed: () => ctrl.skip(1),
+      icon: Icon(waitFor == null ? Icons.skip_next_rounded : Icons.lock_outline_rounded),
+      onPressed: waitFor == null ? () => ctrl.skip(1) : () => showLockedMessage(context, waitFor),
     );
 
     return DecoratedBox(

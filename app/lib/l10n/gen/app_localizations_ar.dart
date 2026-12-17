@@ -194,4 +194,44 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get lessonExplains => 'الدرس الذي يشرح هذه الصفحة';
+
+  @override
+  String get studySection => 'الدراسة';
+
+  @override
+  String get stepByStep => 'خطوة بخطوة';
+
+  @override
+  String get stepByStepHelp =>
+      'يُفتح كل درس بعد إتمام الدرس الذي قبله. التحميل متاح دائمًا.';
+
+  @override
+  String get dailyReminder => 'تذكير يومي';
+
+  @override
+  String get reminderHelp =>
+      'إشعار في الوقت الذي تختاره يفتح درسك التالي مباشرة.';
+
+  @override
+  String get notificationsOff =>
+      'الإشعارات متوقفة لهذا التطبيق. فعّلها من إعدادات الهاتف.';
+
+  @override
+  String get reminderTitle => 'حان وقت درسك';
+
+  @override
+  String reminderNext(int n) {
+    return 'الدرس $n في انتظارك';
+  }
+
+  @override
+  String finishFirst(int n) {
+    return 'أكمل الدرس $n أولًا';
+  }
+
+  @override
+  String get openLesson => 'افتح';
+
+  @override
+  String get upNext => 'الدرس التالي';
 }

@@ -11,6 +11,24 @@ final downloadsRepositoryProvider = Provider<DownloadsRepository>(
   (ref) => DownloadsRepositoryImpl(urisFor: ref.watch(audioHostsProvider).urisFor),
 );
 
+/// The lesson whose page is open. Only that lesson is saved whole while it plays; once
+/// the student leaves its page, only what the player still asks for is kept.
+final lessonOnScreenProvider = NotifierProvider<LessonOnScreen, int?>(LessonOnScreen.new);
+
+class LessonOnScreen extends Notifier<int?> {
+  @override
+  int? build() => null;
+
+  // Both come a moment after the page changes, when the app may already be closing.
+  void show(int lesson) {
+    if (ref.mounted) state = lesson;
+  }
+
+  void hide(int lesson) {
+    if (ref.mounted && state == lesson) state = null;
+  }
+}
+
 /// lesson id -> status; lessons missing from the map are not downloaded.
 final downloadsProvider = AsyncNotifierProvider<DownloadsController, Map<int, DownloadStatus>>(DownloadsController.new);
 
@@ -27,6 +45,10 @@ class DownloadsController extends AsyncNotifier<Map<int, DownloadStatus>> {
 
   @override
   Future<Map<int, DownloadStatus>> build() async {
+    ref.listen(lessonOnScreenProvider, (_, shown) {
+      final listening = _listening;
+      if (listening != null && listening.id != shown) _stop(listening.id);
+    });
     final files = await ref.watch(downloadsRepositoryProvider).downloaded();
     final partials = await _repo.partials();
     return {
@@ -60,12 +82,13 @@ class DownloadsController extends AsyncNotifier<Map<int, DownloadStatus>> {
     return _finished[n] = _download(lesson);
   }
 
-  /// Save [lesson] while it is played, so hearing it again costs no data. Quiet: without a
-  /// connection it keeps what it got and goes on with the next call. The lesson listened to
-  /// before stops where it is, unless the student asked for it.
+  /// Save [lesson] while it is played and its page is open, so hearing it again costs no
+  /// data. Quiet: without a connection it keeps what it got and goes on with the next call.
+  /// The lesson listened to before stops where it is, unless the student asked for it.
   void saveWhileListening(Lesson lesson) {
     final before = _listening;
     if (before != null && before != lesson) _stop(before.id);
+    if (ref.read(lessonOnScreenProvider) != lesson.id) return;
     if (localPath(lesson.id) != null || _running.containsKey(lesson.id) || _declined.contains(lesson.id)) return;
     _listening = lesson;
     (_finished[lesson.id] = _download(lesson, quiet: true)).ignore();

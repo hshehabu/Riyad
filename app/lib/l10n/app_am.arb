@@ -53,5 +53,16 @@
   "resumeDownload": "ቀጥል",
   "downloading": "እየወረደ ነው",
   "downloadPaused": "ማውረዱ ቆሟል",
-  "lessonExplains": "ይህን ገጽ የሚያብራራው ክፍል"
+  "lessonExplains": "ይህን ገጽ የሚያብራራው ክፍል",
+  "studySection": "ጥናት",
+  "stepByStep": "ደረጃ በደረጃ",
+  "stepByStepHelp": "እያንዳንዱ ክፍል የሚከፈተው ከበፊቱ ያለውን ሲጨርሱ ነው። ማውረድ ሁልጊዜ ይቻላል።",
+  "dailyReminder": "የዕለት ማስታወሻ",
+  "reminderHelp": "በመረጡት ሰዓት የሚመጣ ማሳወቂያ ቀጣዩን ክፍል በቀጥታ ይከፍታል።",
+  "notificationsOff": "ለዚህ መተግበሪያ ማሳወቂያ ተዘግቷል። በስልኩ ቅንብሮች ውስጥ ይክፈቱት።",
+  "reminderTitle": "የትምህርት ሰዓት ደርሷል",
+  "reminderNext": "ክፍል {n} ይጠብቅዎታል",
+  "finishFirst": "መጀመሪያ ክፍል {n}ን ይጨርሱ",
+  "openLesson": "ክፈት",
+  "upNext": "ቀጣዩ ክፍል"
 }

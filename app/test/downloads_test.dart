@@ -12,6 +12,7 @@ class _StuckRepo implements DownloadsRepository {
   final done = Completer<String>();
   void Function(double)? progress;
   bool cancelled = false;
+  int started = 0;
   final deleted = <String>[];
 
   @override
@@ -23,6 +24,7 @@ class _StuckRepo implements DownloadsRepository {
   @override
   DownloadTask download(Lesson lesson, {required void Function(double progress) onProgress}) {
     progress = onProgress;
+    started++;
     return DownloadTask(
       done: done.future,
       cancel: ({bool keepPartial = false}) => cancelled = true,
@@ -76,5 +78,26 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     expect(ctrl.statusOf(7), isA<NotDownloaded>());
     expect(repo.deleted, ['/lessons/007.mp4']);
+  });
+
+  test('a lesson saves itself only while its page is open', () async {
+    final repo = _StuckRepo();
+    final c = ProviderContainer(overrides: [downloadsRepositoryProvider.overrideWithValue(repo)]);
+    addTearDown(c.dispose);
+    await c.read(downloadsProvider.future);
+    final ctrl = c.read(downloadsProvider.notifier);
+    final page = c.read(lessonOnScreenProvider.notifier);
+
+    ctrl.saveWhileListening(lesson); // playing from the bar, page closed: nothing more is fetched
+    expect(repo.started, 0);
+
+    page.show(7);
+    ctrl.saveWhileListening(lesson);
+    expect(repo.started, 1);
+    expect(repo.cancelled, isFalse);
+
+    page.hide(7); // the student went back: what is saved stays, the rest is not fetched
+    expect(repo.cancelled, isTrue);
+    expect(ctrl.statusOf(7), isA<NotDownloaded>());
   });
 }

@@ -27,6 +27,10 @@ class SettingsController extends Notifier<AppSettings> {
 
   void setListView(LessonListView view) => _update(state.copyWith(listView: view));
 
+  void setStepByStep(bool on) => _update(state.copyWith(stepByStep: on));
+
+  void setReminder({bool? on, int? minutes}) => _update(state.copyWith(reminderOn: on, reminderMinutes: minutes));
+
   void _update(AppSettings next) {
     state = next;
     ref.read(settingsRepositoryProvider).save(next).ignore();

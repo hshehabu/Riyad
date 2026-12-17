@@ -8,6 +8,7 @@ import '../../../../l10n/gen/app_localizations.dart';
 import '../../../player/presentation/pages/lesson_page.dart';
 import '../../../progress/presentation/progress_providers.dart';
 import '../../domain/entities/lesson.dart';
+import '../../../study/presentation/study_providers.dart';
 
 /// "Continue listening" for the last lesson opened, shown on a fresh launch.
 /// (Once a lesson is loaded the mini player says the same, so home hides this.)
@@ -18,6 +19,10 @@ class ContinueCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // A finished lesson: offer the one after it instead, so one tap goes on.
+    final finished = ref.watch(progressProvider.select((s) => s.completed.contains(this.lesson.id)));
+    final lesson = finished ? ref.watch(nextLessonProvider) ?? this.lesson : this.lesson;
+    final upNext = lesson != this.lesson;
     final t = AppLocalizations.of(context);
     final p = AppPalette.of(context);
     final at = ref.watch(progressProvider.select((s) => s.positionOf(lesson.number)));
@@ -41,7 +46,7 @@ class ContinueCard extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      t.continueListening,
+                      (upNext ? t.upNext : t.continueListening),
                       style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, letterSpacing: 0.3, color: p.muted),
                     ),
                     const SizedBox(height: 2),

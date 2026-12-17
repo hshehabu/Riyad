@@ -143,5 +143,30 @@
   },
   "downloading": "Downloading",
   "downloadPaused": "Download paused",
-  "lessonExplains": "The lesson that explains this page"
+  "lessonExplains": "The lesson that explains this page",
+  "studySection": "Study",
+  "stepByStep": "Step by step",
+  "stepByStepHelp": "Each lesson opens once you finish the one before. Downloading always works.",
+  "dailyReminder": "Daily reminder",
+  "reminderHelp": "A notification at your chosen time opens your next lesson directly.",
+  "notificationsOff": "Notifications are off for this app. Turn them on in the phone's settings.",
+  "reminderTitle": "Time for your lesson",
+  "reminderNext": "Lesson {n} is waiting for you",
+  "@reminderNext": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "finishFirst": "Finish lesson {n} first",
+  "@finishFirst": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "openLesson": "Open",
+  "upNext": "Up next"
 }

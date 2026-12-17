@@ -26,6 +26,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 class _Prefs extends Fake implements SharedPreferencesWithCache {
   final values = <String, Object>{};
   @override
+  bool? getBool(String key) => values[key] as bool?;
+  @override
+  Future<void> setBool(String key, bool value) async => values[key] = value;
+  @override
   int? getInt(String key) => values[key] as int?;
   @override
   double? getDouble(String key) => values[key] as double?;

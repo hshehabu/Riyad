@@ -200,4 +200,44 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get lessonExplains => 'The lesson that explains this page';
+
+  @override
+  String get studySection => 'Study';
+
+  @override
+  String get stepByStep => 'Step by step';
+
+  @override
+  String get stepByStepHelp =>
+      'Each lesson opens once you finish the one before. Downloading always works.';
+
+  @override
+  String get dailyReminder => 'Daily reminder';
+
+  @override
+  String get reminderHelp =>
+      'A notification at your chosen time opens your next lesson directly.';
+
+  @override
+  String get notificationsOff =>
+      'Notifications are off for this app. Turn them on in the phone\'s settings.';
+
+  @override
+  String get reminderTitle => 'Time for your lesson';
+
+  @override
+  String reminderNext(int n) {
+    return 'Lesson $n is waiting for you';
+  }
+
+  @override
+  String finishFirst(int n) {
+    return 'Finish lesson $n first';
+  }
+
+  @override
+  String get openLesson => 'Open';
+
+  @override
+  String get upNext => 'Up next';
 }

@@ -53,5 +53,16 @@
   "resumeDownload": "استئناف",
   "downloading": "جارٍ التحميل",
   "downloadPaused": "التحميل متوقف",
-  "lessonExplains": "الدرس الذي يشرح هذه الصفحة"
+  "lessonExplains": "الدرس الذي يشرح هذه الصفحة",
+  "studySection": "الدراسة",
+  "stepByStep": "خطوة بخطوة",
+  "stepByStepHelp": "يُفتح كل درس بعد إتمام الدرس الذي قبله. التحميل متاح دائمًا.",
+  "dailyReminder": "تذكير يومي",
+  "reminderHelp": "إشعار في الوقت الذي تختاره يفتح درسك التالي مباشرة.",
+  "notificationsOff": "الإشعارات متوقفة لهذا التطبيق. فعّلها من إعدادات الهاتف.",
+  "reminderTitle": "حان وقت درسك",
+  "reminderNext": "الدرس {n} في انتظارك",
+  "finishFirst": "أكمل الدرس {n} أولًا",
+  "openLesson": "افتح",
+  "upNext": "الدرس التالي"
 }

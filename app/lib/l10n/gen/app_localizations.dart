@@ -423,6 +423,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The lesson that explains this page'**
   String get lessonExplains;
+
+  /// No description provided for @studySection.
+  ///
+  /// In en, this message translates to:
+  /// **'Study'**
+  String get studySection;
+
+  /// No description provided for @stepByStep.
+  ///
+  /// In en, this message translates to:
+  /// **'Step by step'**
+  String get stepByStep;
+
+  /// No description provided for @stepByStepHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Each lesson opens once you finish the one before. Downloading always works.'**
+  String get stepByStepHelp;
+
+  /// No description provided for @dailyReminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily reminder'**
+  String get dailyReminder;
+
+  /// No description provided for @reminderHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'A notification at your chosen time opens your next lesson directly.'**
+  String get reminderHelp;
+
+  /// No description provided for @notificationsOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications are off for this app. Turn them on in the phone\'s settings.'**
+  String get notificationsOff;
+
+  /// No description provided for @reminderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Time for your lesson'**
+  String get reminderTitle;
+
+  /// No description provided for @reminderNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Lesson {n} is waiting for you'**
+  String reminderNext(int n);
+
+  /// No description provided for @finishFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish lesson {n} first'**
+  String finishFirst(int n);
+
+  /// No description provided for @openLesson.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get openLesson;
+
+  /// No description provided for @upNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Up next'**
+  String get upNext;
 }
 
 class _AppLocalizationsDelegate
