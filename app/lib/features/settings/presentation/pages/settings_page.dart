@@ -1,11 +1,12 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' show DateFormat;
 
 import '../../../../core/config/app_config.dart';
 import '../../../../core/theme/app_palette.dart';
+import '../../../../core/utils/ethiopian_time.dart';
 import '../../../../core/utils/format.dart';
+import '../../../reminder/presentation/widgets/time_wheel.dart';
 import '../../../../core/widgets/soft_back_button.dart';
 import '../../../../l10n/gen/app_localizations.dart';
 import '../../../downloads/data/storage_places.dart';
@@ -58,10 +59,13 @@ class SettingsPage extends ConsumerWidget {
     final ctrl = ref.read(settingsProvider.notifier);
     ref.watch(downloadsProvider); // refresh the storage figure when downloads change
     final bytes = ref.read(downloadsProvider.notifier).totalBytes;
-    final time = MaterialLocalizations.of(context).formatTimeOfDay(
-      TimeOfDay(hour: settings.reminderMinutes ~/ 60, minute: settings.reminderMinutes % 60),
-      alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
-    );
+    final at = settings.reminderMinutes;
+    final time = Localizations.localeOf(context).languageCode == 'am'
+        ? EthiopianTime.format(at)
+        : MaterialLocalizations.of(context).formatTimeOfDay(
+            TimeOfDay(hour: at ~/ 60, minute: at % 60),
+            alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
+          );
 
     return Scaffold(
       appBar: AppBar(
@@ -106,7 +110,7 @@ class SettingsPage extends ConsumerWidget {
                     _Row(
                       icon: Icons.translate_rounded,
                       title: t.language,
-                      value: _languageNames[settings.languageCode] ?? t.systemLanguage,
+                      value: _languageNames[Localizations.localeOf(context).languageCode] ?? '',
                       onTap: () => _sheet<void>(context, const _LanguageSheet()),
                     ),
                     _Row(
@@ -178,8 +182,6 @@ class _ReminderSheetState extends ConsumerState<_ReminderSheet> {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     final m = MaterialLocalizations.of(context);
-    final p = AppPalette.of(context);
-    final now = DateTime.now();
     final full = DateFormat.EEEE(Localizations.localeOf(context).languageCode);
     final landscape = MediaQuery.orientationOf(context) == Orientation.landscape;
     return Column(
@@ -189,18 +191,7 @@ class _ReminderSheetState extends ConsumerState<_ReminderSheet> {
         _SheetTitle(t.dailyReminder),
         SizedBox(
           height: landscape ? 120 : 180,
-          child: CupertinoTheme(
-            data: CupertinoThemeData(
-              brightness: Theme.of(context).brightness,
-              textTheme: CupertinoTextThemeData(dateTimePickerTextStyle: TextStyle(fontSize: 22, color: p.title)),
-            ),
-            child: CupertinoDatePicker(
-              mode: CupertinoDatePickerMode.time,
-              use24hFormat: MediaQuery.alwaysUse24HourFormatOf(context),
-              initialDateTime: DateTime(now.year, now.month, now.day, _minutes ~/ 60, _minutes % 60),
-              onDateTimeChanged: (d) => _minutes = d.hour * 60 + d.minute,
-            ),
-          ),
+          child: TimeWheel(minutes: _minutes, onChanged: (at) => _minutes = at),
         ),
         const SizedBox(height: 14),
         Row(
@@ -273,14 +264,15 @@ class _LanguageSheet extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = AppLocalizations.of(context);
-    final selected = ref.watch(settingsProvider.select((s) => s.languageCode));
+    // The phone's language until another one is chosen.
+    final selected = Localizations.localeOf(context).languageCode;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         _SheetTitle(t.language),
-        for (final code in [null, ...AppSettings.supportedLanguages])
+        for (final code in AppSettings.supportedLanguages)
           _Option(
-            label: SettingsPage._languageNames[code] ?? t.systemLanguage,
+            label: SettingsPage._languageNames[code]!,
             selected: selected == code,
             onTap: () {
               ref.read(settingsProvider.notifier).setLanguage(code);

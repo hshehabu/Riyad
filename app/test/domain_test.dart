@@ -46,6 +46,25 @@ void main() {
       final l = lessonFromJson({'n': 1, 'file': '001.mp4', 'dur': 60, 'bytes': 1, 'page': 5, 'babs': [], 'bab': null});
       expect(l.isIntroduction, isTrue);
     });
+    test('the babs that begin inside the lesson, and the line where it starts', () {
+      final row = {
+        'n': 310,
+        'file': '310.mp4',
+        'dur': 60,
+        'bytes': 1,
+        'page': 424,
+        'babs': [254, 255],
+        'bab': 'x',
+      };
+      final l = lessonFromJson({
+        ...row,
+        'more': ['سماع الغيبة'],
+        'line': [0.4, 0.43],
+      });
+      expect(l.moreBabs, ['سماع الغيبة']);
+      expect(l.startLine, (top: 0.4, bottom: 0.43));
+      expect(lessonFromJson(row).startLine, isNull);
+    });
   });
 
   group('SearchLessons', () {
@@ -98,7 +117,7 @@ void main() {
     test('a track carries what the lock screen shows', () {
       final track = const BuildAudioTrack()(lesson(7, 1), Uri.file('/data/lessons/1.mp4'));
       expect(track.id, '7');
-      expect(track.title, endsWith('· 7'));
+      expect(track.title, endsWith('الدرس 7'));
     });
     test('SeekTarget clamps to the lesson', () {
       const seek = SeekTarget();

@@ -2,11 +2,11 @@ import 'package:flutter/foundation.dart';
 
 enum ThemePreference { system, light, dark, sepia }
 
-/// When a lesson ends: stop, go on to the next one (and around again), or play it again.
+/// When a lesson ends while only listening: stop, go on to the next one (and around again), or play it again.
 enum LessonRepeat { off, all, one }
 
-/// Home list: the lessons under their books (default), or one long list.
-enum LessonListView { kutub, all }
+/// How a lesson opens: with the pages of the kitab (default), or only to listen.
+enum StudyMode { audio, kitab }
 
 @immutable
 class AppSettings {
@@ -19,7 +19,7 @@ class AppSettings {
     this.reminderOn = false,
     this.reminderMinutes = defaultReminder,
     this.reminderDays = everyDay,
-    this.listView = LessonListView.kutub,
+    this.mode = StudyMode.kitab,
   });
 
   final ThemePreference theme;
@@ -44,7 +44,7 @@ class AppSettings {
   static const defaultReminder = 20 * 60;
   static const everyDay = {1, 2, 3, 4, 5, 6, 7};
 
-  final LessonListView listView;
+  final StudyMode mode;
 
   static const supportedLanguages = ['am', 'ar', 'en'];
 
@@ -57,7 +57,7 @@ class AppSettings {
     bool? reminderOn,
     int? reminderMinutes,
     Set<int>? reminderDays,
-    LessonListView? listView,
+    StudyMode? mode,
   }) => AppSettings(
     theme: theme ?? this.theme,
     languageCode: languageCode != null ? languageCode() : this.languageCode,
@@ -67,6 +67,6 @@ class AppSettings {
     reminderOn: reminderOn ?? this.reminderOn,
     reminderMinutes: reminderMinutes ?? this.reminderMinutes,
     reminderDays: reminderDays ?? this.reminderDays,
-    listView: listView ?? this.listView,
+    mode: mode ?? this.mode,
   );
 }

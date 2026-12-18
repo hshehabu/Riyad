@@ -10,13 +10,12 @@ import '../../../../l10n/gen/app_localizations.dart';
 import '../../../player/presentation/player_providers.dart';
 import '../../../player/presentation/widgets/mini_player.dart';
 import '../../../progress/presentation/progress_providers.dart';
-import '../../../settings/domain/entities/app_settings.dart';
-import '../../../settings/presentation/settings_providers.dart';
 import '../../../settings/presentation/pages/settings_page.dart';
 import '../providers/lessons_providers.dart';
 import '../widgets/continue_card.dart';
 import '../widgets/kitab_tile.dart';
 import '../widgets/lesson_tile.dart';
+import '../widgets/mode_switch.dart';
 
 /// Header and search bar stay fixed; only the lessons scroll. The search field and the
 /// list filter share one source of truth ([lessonQueryProvider] <-> [_search]), so the
@@ -92,7 +91,6 @@ class _HomePageState extends ConsumerState<HomePage> with RouteAware {
     final completed = ref.watch(progressProvider.select((s) => s.completed.length));
     final total = ref.watch(lessonsProvider).value?.length ?? 0;
     final searching = query.trim().isNotEmpty;
-    final view = ref.watch(settingsProvider.select((s) => s.listView));
     final loaded = ref.watch(playerProvider.select((s) => s.lesson != null));
 
     return Scaffold(
@@ -182,13 +180,7 @@ class _HomePageState extends ConsumerState<HomePage> with RouteAware {
                               style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: p.muted),
                             )
                           else
-                            _ViewSwitch(
-                              value: view,
-                              onChanged: (v) {
-                                ref.read(settingsProvider.notifier).setListView(v);
-                                if (_scroll.hasClients) _scroll.jumpTo(0);
-                              },
-                            ),
+                            const ModeSwitch(),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Text(
@@ -207,7 +199,7 @@ class _HomePageState extends ConsumerState<HomePage> with RouteAware {
                       ),
                     ),
                   ),
-                  if (!searching && view == LessonListView.kutub)
+                  if (!searching)
                     ...ref
                         .watch(kitabLessonsProvider)
                         .when(
@@ -248,33 +240,6 @@ class _HomePageState extends ConsumerState<HomePage> with RouteAware {
           ],
         ),
       ),
-    );
-  }
-}
-
-/// Books | All lessons: a compact two-option switch in the list header.
-class _ViewSwitch extends StatelessWidget {
-  const _ViewSwitch({required this.value, required this.onChanged});
-
-  final LessonListView value;
-  final ValueChanged<LessonListView> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = AppLocalizations.of(context);
-    return SegmentedButton<LessonListView>(
-      showSelectedIcon: false,
-      style: const ButtonStyle(
-        visualDensity: VisualDensity(horizontal: -2, vertical: -3),
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        textStyle: WidgetStatePropertyAll(TextStyle(fontSize: 13, fontWeight: FontWeight.w500)),
-      ),
-      segments: [
-        ButtonSegment(value: LessonListView.kutub, label: Text(t.viewKutub)),
-        ButtonSegment(value: LessonListView.all, label: Text(t.viewAll)),
-      ],
-      selected: {value},
-      onSelectionChanged: (s) => onChanged(s.first),
     );
   }
 }

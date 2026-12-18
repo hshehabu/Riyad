@@ -34,7 +34,7 @@ dependencies:
   timezone: ^0.11.0
   flutter_riverpod: ^3.5.0
   just_audio: ^0.10.6
-  just_audio_background: ^0.0.1-beta.17
+  audio_service: ^0.18.19
   pdfrx: ^2.4.8
   dio: ^5.11.1
   path_provider: ^2.1.6
@@ -69,6 +69,7 @@ flutter:
     - assets/kitab/riyad.pdf     # the kitab, bundled so it works offline
     - assets/brand/sheikh_logo.jpg
     - assets/brand/cover.webp    # made by tools/make-cover.py
+    - assets/brand/now_playing.webp   # its title, behind the notification
 
   # Design system fonts (from Tafaseer, OFL). Tajawal has no Ethiopic letters,
   # so Amharic falls back to Noto Sans Ethiopic (see UiFonts.fallback).

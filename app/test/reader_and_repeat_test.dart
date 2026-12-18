@@ -19,6 +19,7 @@ import 'package:riyad/features/player/presentation/player_providers.dart';
 import 'package:riyad/features/player/presentation/widgets/full_kitab_cover.dart';
 import 'package:riyad/features/player/presentation/widgets/kitab_view.dart';
 import 'package:riyad/features/player/presentation/widgets/page_slider.dart';
+import 'package:riyad/features/player/presentation/widgets/player_panel.dart';
 import 'package:riyad/features/player/presentation/widgets/scan_page.dart';
 import 'package:riyad/features/settings/domain/entities/app_settings.dart';
 import 'package:riyad/features/settings/presentation/settings_providers.dart';
@@ -113,11 +114,19 @@ void main() {
   final first = lessons[0], second = lessons[1];
 
   group('when a lesson ends', () {
-    Future<(ProviderContainer, _Audio)> playing(LessonRepeat mode, Lesson lesson) async {
+    Future<(ProviderContainer, _Audio)> playing(
+      LessonRepeat mode,
+      Lesson lesson, [
+      StudyMode study = StudyMode.audio,
+    ]) async {
       final audio = _Audio();
       final c = ProviderContainer(
         overrides: [
-          preferencesProvider.overrideWithValue(_Prefs()..values['settings.repeat.v1'] = mode.name),
+          preferencesProvider.overrideWithValue(
+            _Prefs()
+              ..values['settings.repeat.v1'] = mode.name
+              ..values['settings.mode.v1'] = study.name,
+          ),
           lessonsProvider.overrideWith((ref) async => lessons),
           audioPlayerRepositoryProvider.overrideWithValue(audio),
           downloadsProvider.overrideWith(_NoDownloads.new),
@@ -184,6 +193,11 @@ void main() {
       expect(c2.read(playerProvider).lesson, first);
     });
 
+    test('with the kitab it stops, whatever was chosen for listening', () async {
+      final (_, audio) = await playing(LessonRepeat.one, first, StudyMode.kitab);
+      expect(audio.log, ['pause']);
+    });
+
     test('the button goes off, all, one, off and is remembered', () {
       final prefs = _Prefs();
       final c = ProviderContainer(overrides: [preferencesProvider.overrideWithValue(prefs)]);
@@ -239,6 +253,15 @@ void main() {
       ),
     );
     await settle();
+
+    // The cross ends the audio; the kitab stays, and a tap brings the lesson back.
+    await tester.tap(find.byIcon(Icons.close_rounded));
+    await settle();
+    expect(find.text('Page 40'), findsOneWidget);
+    expect(find.byType(PlayerPanel), findsNothing);
+    await tester.tap(find.byType(ListenBar));
+    await settle();
+    expect(find.byType(PlayerPanel), findsOneWidget);
 
     // Four pages: swiping on stops at the last one. The book runs from right to left.
     expect(find.text('Page 40'), findsOneWidget);

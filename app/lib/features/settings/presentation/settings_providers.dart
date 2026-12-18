@@ -25,7 +25,7 @@ class SettingsController extends Notifier<AppSettings> {
   void nextRepeat() =>
       _update(state.copyWith(repeat: LessonRepeat.values[(state.repeat.index + 1) % LessonRepeat.values.length]));
 
-  void setListView(LessonListView view) => _update(state.copyWith(listView: view));
+  void setMode(StudyMode mode) => _update(state.copyWith(mode: mode));
 
   void setStepByStep(bool on) => _update(state.copyWith(stepByStep: on));
 

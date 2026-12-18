@@ -204,11 +204,16 @@ void main() {
     // The host goes on counting after the connection is closed: what is saved tells.
     Future<int> saved() async => (await repo.partials()).values.single;
     Future<int> settled() async {
-      await Future<void>.delayed(const Duration(milliseconds: 500));
-      final now = await saved();
-      await Future<void>.delayed(const Duration(milliseconds: 200));
-      expect(await saved(), now);
-      return now;
+      // Until nothing more has come for a while: a busy computer needs longer to get there.
+      var (last, same) = (-1, 0);
+      for (var i = 0; i < 100 && same < 7; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+        final now = await saved();
+        same = now == last ? same + 1 : 0;
+        last = now;
+      }
+      expect(same, 7, reason: 'still downloading');
+      return last;
     }
 
     final heard = listen(playing: false); // opened, not started

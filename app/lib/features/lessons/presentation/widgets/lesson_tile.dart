@@ -8,6 +8,8 @@ import '../../../downloads/presentation/widgets/download_button.dart';
 import '../../../player/presentation/pages/lesson_page.dart';
 import '../../../player/presentation/player_providers.dart';
 import '../../../progress/presentation/progress_providers.dart';
+import '../../../settings/domain/entities/app_settings.dart';
+import '../../../settings/presentation/settings_providers.dart';
 import '../../../study/presentation/study_providers.dart';
 import '../../domain/entities/lesson.dart';
 import 'number_tile.dart';
@@ -36,7 +38,9 @@ class LessonTile extends ConsumerWidget {
     final listened = ref.watch(progressProvider.select((s) => s.positionOf(lesson.number)));
     final current = ref.watch(playerProvider.select((s) => s.lesson == lesson));
     final fraction = (listened.inSeconds / lesson.duration.inSeconds).clamp(0.0, 1.0);
-    final meta = '${t.pageN(lesson.startPage)} · ${t.minutes(lesson.duration.inMinutes)}';
+    final pages = ref.watch(settingsProvider.select((s) => s.mode == StudyMode.kitab));
+    final minutes = t.minutes(lesson.duration.inMinutes);
+    final meta = pages ? '${t.pageN(lesson.startPage)} · $minutes' : minutes;
 
     return InkWell(
       onTap: () => LessonPage.open(context, lesson.number),
@@ -88,6 +92,15 @@ class LessonTile extends ConsumerWidget {
                           ? TextStyle(fontFamily: UiFonts.classical, fontSize: 14, color: p.body, height: 1.5)
                           : TextStyle(fontSize: 12, color: p.muted),
                     ),
+                    // The babs that begin further on in the lesson, or they would not be found in the list.
+                    if (lesson.moreBabs.isNotEmpty)
+                      Text(
+                        lesson.moreBabs.join(' · '),
+                        textDirection: TextDirection.rtl,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontFamily: UiFonts.classical, fontSize: 14, color: p.body, height: 1.5),
+                      ),
                     if (fraction >= 0.01 && !done && !locked)
                       Padding(
                         padding: const EdgeInsets.only(top: 4),

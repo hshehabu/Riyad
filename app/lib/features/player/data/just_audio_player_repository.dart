@@ -1,15 +1,15 @@
 import 'dart:async';
 
 import 'package:just_audio/just_audio.dart' as ja;
-import 'package:just_audio_background/just_audio_background.dart';
 
 import '../domain/entities/playback.dart';
 import '../domain/repositories/audio_player_repository.dart';
+import 'lesson_notification.dart';
 
-/// [AudioPlayerRepository] on just_audio; just_audio_background adds the
-/// notification / lock-screen controls from each track's [MediaItem].
+/// [AudioPlayerRepository] on just_audio; [LessonNotification] shows it outside the app.
 class JustAudioPlayerRepository implements AudioPlayerRepository {
-  JustAudioPlayerRepository() : _player = ja.AudioPlayer() {
+  JustAudioPlayerRepository([this._notification]) : _player = ja.AudioPlayer() {
+    _notification?.follow(_player);
     _subs = [
       _player.errorStream.listen((_) {
         if (!_loading) _stopped = true;
@@ -21,6 +21,9 @@ class JustAudioPlayerRepository implements AudioPlayerRepository {
   }
 
   final ja.AudioPlayer _player;
+
+  /// Null in tests.
+  final LessonNotification? _notification;
   late final List<StreamSubscription<Object?>> _subs;
 
   AudioTrack? _track;
@@ -65,8 +68,9 @@ class JustAudioPlayerRepository implements AudioPlayerRepository {
     _track = track;
     _loading = true;
     _stopped = false;
+    unawaited(_notification?.show(track));
     try {
-      await _player.setAudioSource(_source(track), initialPosition: start);
+      await _player.setAudioSource(ja.AudioSource.uri(track.uri), initialPosition: start);
     } on ja.PlayerInterruptedException {
       return; // a newer load replaced this one: not an error
     } on ja.PlayerException catch (e) {
@@ -76,17 +80,6 @@ class JustAudioPlayerRepository implements AudioPlayerRepository {
       if (identical(_track, track)) _loading = false;
     }
   }
-
-  ja.AudioSource _source(AudioTrack track) => ja.AudioSource.uri(
-    track.uri,
-    tag: MediaItem(
-      id: track.id,
-      title: track.title,
-      album: 'رياض الصالحين',
-      artist: 'الشيخ محمد زين',
-      duration: track.duration,
-    ),
-  );
 
   @override
   Future<void> play() async {

@@ -45,6 +45,7 @@ class KitabView extends StatefulWidget {
     required this.focus,
     this.firstPage = 1,
     this.lastPage,
+    this.startLine,
     this.showPageLabel = true,
     this.onPageChanged,
     this.onTap,
@@ -54,6 +55,9 @@ class KitabView extends StatefulWidget {
   // Pages are 1-based PDF pages.
   final int startPage, firstPage;
   final int? lastPage;
+
+  /// Where on [startPage] the Sheikh begins: marked beside the line.
+  final ({double top, double bottom})? startLine;
 
   /// The page number in the corner.
   final bool showPageLabel;
@@ -122,6 +126,10 @@ class KitabViewState extends State<KitabView> {
                     document: document,
                     number: widget.firstPage + i,
                     focus: widget.focus,
+                    marks: switch (widget.startLine) {
+                      final line? when widget.firstPage + i == widget.startPage => _StartMark(line.top, line.bottom),
+                      _ => null,
+                    },
                     border: p.border,
                     fitWidth: widget.fitWidth,
                     onTap: widget.onTap,
@@ -147,6 +155,30 @@ class KitabViewState extends State<KitabView> {
       ),
     );
   }
+}
+
+/// A small green arrow in the margin: the Sheikh begins on this line. Always on the right,
+/// where an Arabic line starts.
+class _StartMark extends CustomPainter {
+  const _StartMark(this.top, this.bottom);
+
+  final double top, bottom;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final y = size.height * (top + bottom) / 2, w = size.width * .022, x = size.width * .97;
+    canvas.drawPath(
+      Path()
+        ..moveTo(x, y - w * .8)
+        ..lineTo(x - w, y)
+        ..lineTo(x, y + w * .8)
+        ..close(),
+      Paint()..color = const Color(0xFF0E8F5B),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_StartMark old) => old.top != top || old.bottom != bottom;
 }
 
 /// Only appears when the kitab is slow to open, so a quick opening never flashes it.

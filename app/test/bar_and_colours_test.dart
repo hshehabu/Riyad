@@ -18,6 +18,7 @@ import 'package:riyad/features/player/presentation/player_providers.dart';
 import 'package:riyad/features/player/presentation/widgets/kitab_view.dart';
 import 'package:riyad/features/player/presentation/widgets/mini_player.dart';
 import 'package:riyad/features/player/presentation/widgets/scan_colors.dart';
+import 'package:riyad/features/player/presentation/widgets/scan_page.dart';
 import 'package:riyad/l10n/gen/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -179,6 +180,37 @@ void main() {
         await Future<void>.delayed(const Duration(milliseconds: 50));
       }
     });
+    // Hadith 7 on page 11: the small arrow beside the line where a lesson begins.
+    for (final (name, theme) in [('light', AppTheme.light()), ('dark', AppTheme.dark())]) {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        app(
+          const Scaffold(
+            body: KitabView(
+              startPage: 11,
+              firstPage: 10,
+              lastPage: 12,
+              startLine: (top: .4683, bottom: .5),
+              focus: AlwaysStoppedAnimation(0),
+            ),
+          ),
+          theme,
+          'en',
+        ),
+      );
+      for (var i = 0; i < 12; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 60)));
+        await tester.pump(const Duration(milliseconds: 60));
+      }
+      int marked() => tester.widgetList<ScanPage>(find.byType(ScanPage)).where((w) => w.marks != null).length;
+      expect(marked(), 1);
+      if (autoUpdateGoldenFiles) {
+        await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/start-$name.png'));
+      }
+      await tester.fling(find.byType(KitabView), const Offset(300, 0), 1500); // on to the next page
+      await tester.pumpAndSettle();
+      expect(marked(), 0);
+    }
     for (final (name, theme) in [('dark', AppTheme.dark()), ('sepia', AppTheme.sepia())]) {
       await tester.pumpWidget(const SizedBox());
       await tester.pumpWidget(app(const KitabReaderPage(page: 200), theme, 'en'));

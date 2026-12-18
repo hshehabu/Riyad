@@ -5,6 +5,8 @@ import '../../../../core/config/app_config.dart';
 import '../../../../core/theme/app_palette.dart';
 import '../../../../l10n/gen/app_localizations.dart';
 import '../../../progress/presentation/progress_providers.dart';
+import '../../../settings/domain/entities/app_settings.dart';
+import '../../../settings/presentation/settings_providers.dart';
 import '../../domain/entities/kitab.dart';
 import '../pages/kitab_page.dart';
 import 'number_tile.dart';
@@ -24,6 +26,7 @@ class KitabTile extends ConsumerWidget {
     final numbers = book.lessons.map((l) => l.number).toSet();
     final done = ref.watch(progressProvider.select((s) => s.completed.where(numbers.contains).length));
     final current = ref.watch(progressProvider.select((s) => numbers.contains(s.lastLesson)));
+    final pages = ref.watch(settingsProvider.select((s) => s.mode == StudyMode.kitab));
     final taught = book.lessons.isNotEmpty;
     final allDone = taught && done == book.lessons.length;
 
@@ -60,7 +63,11 @@ class KitabTile extends ConsumerWidget {
                     ),
                   ),
                   Text(
-                    taught ? '${t.lessonsInKitab(book.lessons.length)} · ${t.pageN(kitab.startPage)}' : t.notTaughtYet,
+                    !taught
+                        ? t.notTaughtYet
+                        : pages
+                        ? '${t.lessonsInKitab(book.lessons.length)} · ${t.pageN(kitab.startPage)}'
+                        : t.lessonsInKitab(book.lessons.length),
                     style: TextStyle(fontSize: 12, color: p.muted),
                   ),
                   if (done > 0 && !allDone)

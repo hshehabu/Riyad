@@ -117,9 +117,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get language => 'اللغة';
 
   @override
-  String get systemLanguage => 'لغة الهاتف';
-
-  @override
   String get appearance => 'المظهر';
 
   @override
@@ -145,10 +142,10 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get viewKutub => 'الكتب';
+  String get modeAudio => 'صوت';
 
   @override
-  String get viewAll => 'كل الدروس';
+  String get modeKitab => 'كتاب';
 
   @override
   String lessonsInKitab(int n) {
@@ -220,16 +217,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get upNext => 'الدرس التالي';
 
   @override
-  String lockedTitle(int n) {
-    return 'الدرس $n لم يُفتح بعد';
-  }
-
-  @override
-  String get lockedBody => 'خطوة بخطوة مفعّلة: تُفتح الدروس بالترتيب.';
-
-  @override
-  String continueLessonN(int n) {
-    return 'تابع الدرس $n';
+  String finishFirst(int n) {
+    return 'أكمل الدرس $n أولًا';
   }
 
   @override
@@ -237,9 +226,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get everyDay => 'كل يوم';
-
-  @override
-  String get changeInSettings => 'التغيير من الإعدادات';
 
   @override
   String get phoneStorage => 'الهاتف';

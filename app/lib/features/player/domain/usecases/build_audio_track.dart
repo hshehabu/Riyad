@@ -1,3 +1,4 @@
+import '../../../../core/config/app_config.dart';
 import '../../../lessons/domain/entities/lesson.dart';
 import '../entities/playback.dart';
 
@@ -5,8 +6,14 @@ import '../entities/playback.dart';
 class BuildAudioTrack {
   const BuildAudioTrack();
 
-  AudioTrack call(Lesson lesson, Uri uri) =>
-      AudioTrack(id: '${lesson.id}', uri: uri, title: 'رياض الصالحين · ${lesson.number}', duration: lesson.duration);
+  AudioTrack call(Lesson lesson, Uri uri) => AudioTrack(
+    id: '${lesson.id}',
+    uri: uri,
+    title: ['الدرس ${lesson.number}', ?lesson.babName].join(' · '),
+    subtitle: 'الشيخ محمد زين آدم',
+    picture: ContentConfig.nowPlayingAsset,
+    duration: lesson.duration,
+  );
 }
 
 /// Clamps a seek target into the lesson.

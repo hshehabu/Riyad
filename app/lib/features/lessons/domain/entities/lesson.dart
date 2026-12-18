@@ -14,6 +14,8 @@ class Lesson {
     required this.startPageVerified,
     required this.babs,
     this.babName,
+    this.moreBabs = const [],
+    this.startLine,
   });
 
   final int number;
@@ -45,6 +47,13 @@ class Lesson {
 
   /// Short Arabic name of the first chapter.
   final String? babName;
+
+  /// Names of the other chapters that begin in this lesson, in order.
+  final List<String> moreBabs;
+
+  /// The printed line of [startPage] where the Sheikh begins, as shares of the page's
+  /// height. Null where it is not known.
+  final ({double top, double bottom})? startLine;
 
   bool get isIntroduction => babs.isEmpty;
 

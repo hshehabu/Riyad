@@ -11,14 +11,18 @@ import '../../progress/presentation/progress_providers.dart';
 import '../../settings/domain/entities/app_settings.dart';
 import '../../settings/presentation/settings_providers.dart';
 import '../data/just_audio_player_repository.dart';
+import '../data/lesson_notification.dart';
 import '../domain/entities/playback.dart';
 import '../domain/repositories/audio_player_repository.dart';
 import '../domain/usecases/build_audio_track.dart';
 import '../../study/presentation/study_providers.dart';
 
+/// Set in main(); null in tests.
+final lessonNotificationProvider = Provider<LessonNotification?>((ref) => null);
+
 /// The single audio engine of the app.
 final audioPlayerRepositoryProvider = Provider<AudioPlayerRepository>((ref) {
-  final player = JustAudioPlayerRepository();
+  final player = JustAudioPlayerRepository(ref.watch(lessonNotificationProvider));
   ref.onDispose(player.dispose);
   return player;
 });
@@ -33,7 +37,7 @@ final playbackStateProvider = StreamProvider<PlaybackState>(
 
 final playerProvider = NotifierProvider<PlayerController, NowPlaying>(PlayerController.new);
 
-class PlayerController extends Notifier<NowPlaying> {
+class PlayerController extends Notifier<NowPlaying> implements RemoteControls {
   DateTime _lastSave = DateTime.fromMillisecondsSinceEpoch(0);
 
   DateTime _lastSaving = DateTime.fromMillisecondsSinceEpoch(0);
@@ -94,11 +98,13 @@ class PlayerController extends Notifier<NowPlaying> {
     ref.read(downloadsProvider.notifier).saveWhileListening(lesson, started: started);
   }
 
-  /// The lesson played to its end.
+  /// The lesson played to its end. It repeats only while the choice is to listen: with
+  /// the kitab there is no such button.
   void _onEnd() {
     final lesson = state.lesson;
     final all = ref.read(lessonsProvider).value;
-    switch (ref.read(settingsProvider).repeat) {
+    final settings = ref.read(settingsProvider);
+    switch (settings.mode == StudyMode.audio ? settings.repeat : LessonRepeat.off) {
       case LessonRepeat.one when lesson != null:
         _audio.seek(Duration.zero); // still playing, so it starts again
       case LessonRepeat.all when lesson != null && all != null:
@@ -156,6 +162,7 @@ class PlayerController extends Notifier<NowPlaying> {
   }
 
   /// Stop and put the player away. The place in the lesson is kept.
+  @override
   Future<void> close() async {
     _save(_audio.position);
     ref.read(downloadsProvider.notifier).stopSavingWhileListening();
@@ -167,17 +174,32 @@ class PlayerController extends Notifier<NowPlaying> {
     if (_opening && starts != state.starts) state = NowPlaying(lesson: state.lesson, starts: starts);
   }
 
+  @override
   Future<void> togglePlay() async {
     if (_opening) _setStarts(!state.starts);
     if (_audio.playing) return _audio.pause();
     if (!_opening) await _audio.play();
   }
 
+  @override
   Future<void> seekBy(Duration delta) => _audio.seek(
     ref.read(seekTargetProvider)(_audio.position, delta, _audio.duration ?? state.lesson?.duration ?? Duration.zero),
   );
 
+  @override
   Future<void> seekTo(Duration to) => _audio.seek(to);
+
+  /// Moves the place in [lesson], which may not be playing yet: then it starts there later.
+  Future<void> seekLesson(Lesson lesson, Duration to) async {
+    if (state.lesson == lesson) return seekTo(to);
+    ref.read(progressProvider.notifier).record(lesson.id, to, lesson.duration);
+  }
+
+  Future<void> seekIn(Lesson lesson, Duration delta) async {
+    if (state.lesson == lesson) return seekBy(delta);
+    final at = ref.read(progressProvider).positionOf(lesson.id);
+    return seekLesson(lesson, ref.read(seekTargetProvider)(at, delta, lesson.duration));
+  }
 
   Future<void> setSpeed(double speed) async {
     await _audio.setSpeed(speed);
@@ -185,6 +207,7 @@ class PlayerController extends Notifier<NowPlaying> {
   }
 
   /// Open the previous (-1) or next (+1) lesson.
+  @override
   Future<void> skip(int direction) async {
     final current = state.lesson;
     final all = ref.read(lessonsProvider).value;

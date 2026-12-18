@@ -42,6 +42,9 @@ abstract final class ContentConfig {
   /// Its cover, made by ../tools/make-cover.py.
   static const coverAsset = 'assets/brand/cover.webp';
 
+  /// Its title in the middle of a square: the notification and the lock screen cut off the sides.
+  static const nowPlayingAsset = 'assets/brand/now_playing.webp';
+
   static const logoAsset = 'assets/brand/sheikh_logo.jpg';
 }
 

@@ -129,7 +129,7 @@ class _LessonButton extends ConsumerWidget {
         return Tooltip(
           message: AppLocalizations.of(context).lessonExplains,
           child: TextButton.icon(
-            onPressed: () => LessonPage.open(context, lesson.id),
+            onPressed: () => LessonPage.open(context, lesson.id, kitab: true),
             // Step by step: a lock until the lessons before it are done.
             icon: Icon(
               ref.watch(lockedByProvider(lesson.id)) == null ? Icons.headphones_rounded : Icons.lock_outline_rounded,

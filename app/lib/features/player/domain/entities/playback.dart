@@ -32,13 +32,24 @@ class NowPlaying {
 /// Everything the audio engine needs to load a lesson (and show it on the lock screen).
 @immutable
 class AudioTrack {
-  const AudioTrack({required this.id, required this.uri, required this.title, required this.duration});
+  const AudioTrack({
+    required this.id,
+    required this.uri,
+    required this.title,
+    this.subtitle,
+    this.picture,
+    required this.duration,
+  });
 
   final String id;
 
   /// The downloaded file, or the address inside the phone that saves while it plays.
   final Uri uri;
   final String title;
+  final String? subtitle;
+
+  /// Asset shown behind the notification.
+  final String? picture;
   final Duration duration;
 }
 
