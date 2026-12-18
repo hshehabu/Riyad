@@ -39,7 +39,7 @@
       }
     }
   },
-  "completedCount": "{done} of {total} completed",
+  "completedCount": "Listened to {done} of {total}",
   "@completedCount": {
     "placeholders": {
       "done": {
@@ -159,14 +159,24 @@
       }
     }
   },
-  "finishFirst": "Finish lesson {n} first",
-  "@finishFirst": {
+  "upNext": "Up next",
+  "lockedTitle": "Lesson {n} isn't open yet",
+  "@lockedTitle": {
     "placeholders": {
       "n": {
         "type": "int"
       }
     }
   },
-  "openLesson": "Open",
-  "upNext": "Up next"
+  "lockedBody": "Step by step is on: lessons open in order.",
+  "continueLessonN": "Continue with lesson {n}",
+  "@continueLessonN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "openWithoutSteps": "Turn off step by step and open it",
+  "finishThisFirst": "The next lesson opens when you finish this one"
 }

@@ -62,11 +62,15 @@ class PlayerPanel extends ConsumerWidget {
       icon: const Icon(Icons.forward_10_rounded),
       onPressed: () => ctrl.seekBy(AudioConfig.skip),
     );
-    final waitFor = ref.watch(nextLockedByProvider);
+    final nextLocked = ref.watch(nextLockedProvider);
     final next = IconButton(
       tooltip: t.nextLesson,
-      icon: Icon(waitFor == null ? Icons.skip_next_rounded : Icons.lock_outline_rounded),
-      onPressed: waitFor == null ? () => ctrl.skip(1) : () => showLockedMessage(context, waitFor),
+      icon: Icon(nextLocked ? Icons.lock_outline_rounded : Icons.skip_next_rounded),
+      onPressed: nextLocked
+          ? () => ScaffoldMessenger.of(context)
+              ..hideCurrentSnackBar()
+              ..showSnackBar(SnackBar(content: Text(t.finishThisFirst)))
+          : () => ctrl.skip(1),
     );
 
     return DecoratedBox(

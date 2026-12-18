@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -37,12 +38,75 @@ class SettingsPage extends ConsumerWidget {
     ctrl.setReminder(on: on);
   }
 
+  /// A wheel, as in the Khatmah app: easier than the clock face, and the same everywhere.
   Future<void> _pickTime(BuildContext context, WidgetRef ref, int minutes) async {
-    final picked = await showTimePicker(
+    final t = AppLocalizations.of(context);
+    final m = MaterialLocalizations.of(context);
+    final p = AppPalette.of(context);
+    var picked = TimeOfDay(hour: minutes ~/ 60, minute: minutes % 60);
+    final now = DateTime.now();
+    final save = await showModalBottomSheet<bool>(
       context: context,
-      initialTime: TimeOfDay(hour: minutes ~/ 60, minute: minutes % 60),
+      showDragHandle: true,
+      useSafeArea: true,
+      builder: (sheet) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                t.dailyReminder,
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: p.title),
+              ),
+              const SizedBox(height: 12),
+              Container(
+                height: 200,
+                decoration: BoxDecoration(
+                  color: p.controlSurface,
+                  borderRadius: BorderRadius.circular(AppPalette.sheetRadius),
+                ),
+                child: CupertinoTheme(
+                  data: CupertinoThemeData(
+                    brightness: Theme.of(context).brightness,
+                    textTheme: CupertinoTextThemeData(dateTimePickerTextStyle: TextStyle(fontSize: 22, color: p.title)),
+                  ),
+                  child: CupertinoDatePicker(
+                    mode: CupertinoDatePickerMode.time,
+                    use24hFormat: MediaQuery.alwaysUse24HourFormatOf(context),
+                    initialDateTime: DateTime(now.year, now.month, now.day, picked.hour, picked.minute),
+                    onDateTimeChanged: (d) => picked = TimeOfDay(hour: d.hour, minute: d.minute),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.pop(sheet),
+                      style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                      child: Text(m.cancelButtonLabel),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: () => Navigator.pop(sheet, true),
+                      style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                      child: Text(m.saveButtonLabel),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
     );
-    if (picked != null) ref.read(settingsProvider.notifier).setReminder(minutes: picked.hour * 60 + picked.minute);
+    if (save == true) ref.read(settingsProvider.notifier).setReminder(minutes: picked.hour * 60 + picked.minute);
   }
 
   static const _languageNames = {'am': 'አማርኛ', 'ar': 'العربية', 'en': 'English'};

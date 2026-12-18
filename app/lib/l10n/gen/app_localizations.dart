@@ -169,7 +169,7 @@ abstract class AppLocalizations {
   /// No description provided for @completedCount.
   ///
   /// In en, this message translates to:
-  /// **'{done} of {total} completed'**
+  /// **'Listened to {done} of {total}'**
   String completedCount(int done, int total);
 
   /// No description provided for @minutes.
@@ -472,23 +472,41 @@ abstract class AppLocalizations {
   /// **'Lesson {n} is waiting for you'**
   String reminderNext(int n);
 
-  /// No description provided for @finishFirst.
-  ///
-  /// In en, this message translates to:
-  /// **'Finish lesson {n} first'**
-  String finishFirst(int n);
-
-  /// No description provided for @openLesson.
-  ///
-  /// In en, this message translates to:
-  /// **'Open'**
-  String get openLesson;
-
   /// No description provided for @upNext.
   ///
   /// In en, this message translates to:
   /// **'Up next'**
   String get upNext;
+
+  /// No description provided for @lockedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Lesson {n} isn\'t open yet'**
+  String lockedTitle(int n);
+
+  /// No description provided for @lockedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Step by step is on: lessons open in order.'**
+  String get lockedBody;
+
+  /// No description provided for @continueLessonN.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with lesson {n}'**
+  String continueLessonN(int n);
+
+  /// No description provided for @openWithoutSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off step by step and open it'**
+  String get openWithoutSteps;
+
+  /// No description provided for @finishThisFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'The next lesson opens when you finish this one'**
+  String get finishThisFirst;
 }
 
 class _AppLocalizationsDelegate

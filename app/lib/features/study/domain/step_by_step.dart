@@ -19,6 +19,16 @@ class StepByStep {
     final before = _adjacent(all, lesson, -1);
     return before == null || progress.completed.contains(before.id) ? null : before;
   }
+
+  /// Where the student really is on the way to [lesson]: the nearest open lesson before
+  /// it (or [lesson] itself when it is open). Always open, so it is safe to offer.
+  Lesson frontier(List<Lesson> all, Lesson lesson, ListeningProgress progress) {
+    var at = lesson;
+    for (var before = blocker(all, at, progress); before != null; before = blocker(all, at, progress)) {
+      at = before;
+    }
+    return at;
+  }
 }
 
 /// The lesson to study now: the last one opened while it is unfinished, else the one

@@ -45,6 +45,7 @@ class LessonTile extends ConsumerWidget {
           children: [
             NumberTile(
               number: lesson.number,
+              locked: locked,
               state: done
                   ? NumberTileState.completed
                   : current
@@ -53,53 +54,50 @@ class LessonTile extends ConsumerWidget {
             ),
             const SizedBox(width: 14),
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Text(
-                        t.lessonN(lesson.number),
-                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: locked ? p.muted : p.title),
-                      ),
-                      if (showBab) ...[
-                        const SizedBox(width: 8),
-                        Row(
-                          children: [
-                            // Step by step: opens after the lesson before; downloading still works.
-                            if (locked) ...[
-                              Icon(Icons.lock_outline_rounded, size: 13, color: p.muted),
-                              const SizedBox(width: 4),
-                            ],
-                            Text(meta, style: TextStyle(fontSize: 12, color: p.muted)),
-                          ],
+              // Step by step: a locked lesson reads quieter; downloading still works.
+              child: Opacity(
+                opacity: locked ? 0.45 : 1,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Text(
+                          t.lessonN(lesson.number),
+                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: p.title),
                         ),
+                        if (showBab) ...[
+                          const SizedBox(width: 8),
+                          Row(
+                            children: [Text(meta, style: TextStyle(fontSize: 12, color: p.muted))],
+                          ),
+                        ],
                       ],
-                    ],
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    showBab
-                        ? (lesson.isIntroduction
-                              ? t.introduction
-                              : '${t.babN(lesson.babs.first)} · ${lesson.babName ?? ''}')
-                        : meta,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: showBab
-                        ? TextStyle(fontFamily: UiFonts.classical, fontSize: 14, color: p.body, height: 1.5)
-                        : TextStyle(fontSize: 12, color: p.muted),
-                  ),
-                  if (fraction >= 0.01 && !done)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: LinearProgressIndicator(
-                        value: fraction,
-                        minHeight: 3,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
                     ),
-                ],
+                    const SizedBox(height: 2),
+                    Text(
+                      showBab
+                          ? (lesson.isIntroduction
+                                ? t.introduction
+                                : '${t.babN(lesson.babs.first)} · ${lesson.babName ?? ''}')
+                          : meta,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: showBab
+                          ? TextStyle(fontFamily: UiFonts.classical, fontSize: 14, color: p.body, height: 1.5)
+                          : TextStyle(fontSize: 12, color: p.muted),
+                    ),
+                    if (fraction >= 0.01 && !done)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: LinearProgressIndicator(
+                          value: fraction,
+                          minHeight: 3,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
             DownloadButton(lesson: lesson),

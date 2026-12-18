@@ -15,6 +15,7 @@ import '../widgets/kitab_view.dart';
 import '../widgets/player_panel.dart';
 import 'kitab_reader_page.dart';
 import '../../../study/presentation/study_providers.dart';
+import '../../../settings/presentation/settings_providers.dart';
 
 /// The kitab, opened at the lesson's start page, with the player underneath.
 /// Follows the player: skipping to another lesson re-opens the kitab at its page.
@@ -25,11 +26,21 @@ class LessonPage extends ConsumerStatefulWidget {
   final int lessonNumber;
 
   static Future<void> open(BuildContext context, int lessonNumber) {
-    // Step by step: a lesson that is not open yet says which one comes first.
-    final blocker = ProviderScope.containerOf(context, listen: false).read(lockedByProvider(lessonNumber));
-    if (blocker != null) {
-      showLockedMessage(context, blocker, open: () => context.mounted ? open(context, blocker.id) : null);
-      return Future.value();
+    // Step by step: a lesson that is not open yet offers the one the student is at,
+    // or to turn step by step off and open it all the same.
+    final container = ProviderScope.containerOf(context, listen: false);
+    final at = container.read(lockedByProvider(lessonNumber));
+    if (at != null) {
+      return showLockedSheet(
+        context,
+        lesson: container.read(lessonsProvider).requireValue.firstWhere((l) => l.id == lessonNumber),
+        at: at,
+        goOn: () => context.mounted ? open(context, at.id) : null,
+        openAnyway: () {
+          container.read(settingsProvider.notifier).setStepByStep(false);
+          if (context.mounted) open(context, lessonNumber);
+        },
+      );
     }
     // Otherwise the route restores focus to the search field on the way back,
     // popping the keyboard up on the home page.

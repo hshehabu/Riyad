@@ -12,6 +12,7 @@ import '../widgets/kitab_scaffold.dart';
 import '../widgets/kitab_view.dart';
 import '../widgets/page_slider.dart';
 import 'lesson_page.dart';
+import '../../../study/presentation/study_providers.dart';
 
 /// The full kitab, for reading without the player. Audio that is playing goes on.
 /// The page is remembered for the next time.
@@ -129,7 +130,11 @@ class _LessonButton extends ConsumerWidget {
           message: AppLocalizations.of(context).lessonExplains,
           child: TextButton.icon(
             onPressed: () => LessonPage.open(context, lesson.id),
-            icon: const Icon(Icons.headphones_rounded, size: 18),
+            // Step by step: a lock until the lessons before it are done.
+            icon: Icon(
+              ref.watch(lockedByProvider(lesson.id)) == null ? Icons.headphones_rounded : Icons.lock_outline_rounded,
+              size: 18,
+            ),
             label: Text('${lesson.number}'),
             style: TextButton.styleFrom(
               foregroundColor: AppPalette.of(context).primary,

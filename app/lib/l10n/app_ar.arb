@@ -11,7 +11,7 @@
   "searchHint": "رقم الدرس أو الصفحة",
   "noResults": "لا توجد دروس",
   "resultsCount": "{n} نتيجة",
-  "completedCount": "أُكمل {done} من {total}",
+  "completedCount": "استمعت إلى {done} من {total}",
   "minutes": "{m} دقيقة",
   "download": "تحميل",
   "downloaded": "تم التحميل",
@@ -62,7 +62,10 @@
   "notificationsOff": "الإشعارات متوقفة لهذا التطبيق. فعّلها من إعدادات الهاتف.",
   "reminderTitle": "حان وقت درسك",
   "reminderNext": "الدرس {n} في انتظارك",
-  "finishFirst": "أكمل الدرس {n} أولًا",
-  "openLesson": "افتح",
-  "upNext": "الدرس التالي"
+  "upNext": "الدرس التالي",
+  "lockedTitle": "الدرس {n} لم يُفتح بعد",
+  "lockedBody": "خطوة بخطوة مفعّلة: تُفتح الدروس بالترتيب.",
+  "continueLessonN": "تابع الدرس {n}",
+  "openWithoutSteps": "أوقف خطوة بخطوة وافتحه",
+  "finishThisFirst": "يُفتح الدرس التالي بعد إتمام هذا الدرس"
 }

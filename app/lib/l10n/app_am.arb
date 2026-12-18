@@ -11,7 +11,7 @@
   "searchHint": "የክፍል ወይም የገጽ ቁጥር",
   "noResults": "ምንም ክፍል አልተገኘም",
   "resultsCount": "{n} ተገኝቷል",
-  "completedCount": "{done}/{total} ተጠናቋል",
+  "completedCount": "{done}/{total} ተደምጧል",
   "minutes": "{m} ደቂቃ",
   "download": "አውርድ",
   "downloaded": "ወርዷል",
@@ -62,7 +62,10 @@
   "notificationsOff": "ለዚህ መተግበሪያ ማሳወቂያ ተዘግቷል። በስልኩ ቅንብሮች ውስጥ ይክፈቱት።",
   "reminderTitle": "የትምህርት ሰዓት ደርሷል",
   "reminderNext": "ክፍል {n} ይጠብቅዎታል",
-  "finishFirst": "መጀመሪያ ክፍል {n}ን ይጨርሱ",
-  "openLesson": "ክፈት",
-  "upNext": "ቀጣዩ ክፍል"
+  "upNext": "ቀጣዩ ክፍል",
+  "lockedTitle": "ክፍል {n} ገና አልተከፈተም",
+  "lockedBody": "ደረጃ በደረጃ በርቷል፤ ክፍሎች በቅደም ተከተል ይከፈታሉ።",
+  "continueLessonN": "በክፍል {n} ይቀጥሉ",
+  "openWithoutSteps": "ደረጃ በደረጃን አጥፍተው ይክፈቱ",
+  "finishThisFirst": "ቀጣዩ ክፍል የሚከፈተው ይህን ሲጨርሱ ነው"
 }

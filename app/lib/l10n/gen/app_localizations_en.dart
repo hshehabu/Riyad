@@ -51,7 +51,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String completedCount(int done, int total) {
-    return '$done of $total completed';
+    return 'Listened to $done of $total';
   }
 
   @override
@@ -231,13 +231,25 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String finishFirst(int n) {
-    return 'Finish lesson $n first';
+  String get upNext => 'Up next';
+
+  @override
+  String lockedTitle(int n) {
+    return 'Lesson $n isn\'t open yet';
   }
 
   @override
-  String get openLesson => 'Open';
+  String get lockedBody => 'Step by step is on: lessons open in order.';
 
   @override
-  String get upNext => 'Up next';
+  String continueLessonN(int n) {
+    return 'Continue with lesson $n';
+  }
+
+  @override
+  String get openWithoutSteps => 'Turn off step by step and open it';
+
+  @override
+  String get finishThisFirst =>
+      'The next lesson opens when you finish this one';
 }
