@@ -25,6 +25,7 @@ class PlayerPanel extends ConsumerWidget {
     final p = AppPalette.of(context);
     final ctrl = ref.read(playerProvider.notifier);
     final failed = ref.watch(playerProvider.select((s) => s.failed));
+    final starts = ref.watch(playerProvider.select((s) => s.starts));
     final state = ref.watch(playbackStateProvider).value;
     final speed = ref.watch(settingsProvider.select((s) => s.speed));
     final playSize = compact ? 44.0 : 56.0;
@@ -38,7 +39,7 @@ class PlayerPanel extends ConsumerWidget {
           backgroundColor: AppPalette.light.primary, // white icon on brand green in every theme
           foregroundColor: Colors.white,
         ),
-        child: state?.busy == true
+        child: state?.busy == true && (starts || state!.playing)
             ? const SizedBox.square(
                 dimension: 20,
                 child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
@@ -62,16 +63,7 @@ class PlayerPanel extends ConsumerWidget {
       icon: const Icon(Icons.forward_10_rounded),
       onPressed: () => ctrl.seekBy(AudioConfig.skip),
     );
-    final nextLocked = ref.watch(nextLockedProvider);
-    final next = IconButton(
-      tooltip: t.nextLesson,
-      icon: Icon(nextLocked ? Icons.lock_outline_rounded : Icons.skip_next_rounded),
-      onPressed: nextLocked
-          ? () => ScaffoldMessenger.of(context)
-              ..hideCurrentSnackBar()
-              ..showSnackBar(SnackBar(content: Text(t.finishThisFirst)))
-          : () => ctrl.skip(1),
-    );
+    const next = NextLessonButton();
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -141,6 +133,28 @@ class PlayerPanel extends ConsumerWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// On to the next lesson, here and in the bar under the lists. Step by step: a lock until
+/// this lesson is finished; a tap says so in a few words that go away by themselves.
+class NextLessonButton extends ConsumerWidget {
+  const NextLessonButton({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = AppLocalizations.of(context);
+    final locked = ref.watch(nextLockedProvider);
+    return IconButton(
+      tooltip: t.nextLesson,
+      visualDensity: VisualDensity.compact,
+      icon: Icon(locked ? Icons.lock_outline_rounded : Icons.skip_next_rounded),
+      onPressed: locked
+          ? () => ScaffoldMessenger.of(context)
+              ..hideCurrentSnackBar()
+              ..showSnackBar(SnackBar(content: Text(t.finishThisFirst)))
+          : () => ref.read(playerProvider.notifier).skip(1),
     );
   }
 }

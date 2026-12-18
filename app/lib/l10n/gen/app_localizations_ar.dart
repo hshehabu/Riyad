@@ -196,21 +196,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get lessonExplains => 'الدرس الذي يشرح هذه الصفحة';
 
   @override
-  String get studySection => 'الدراسة';
-
-  @override
   String get stepByStep => 'خطوة بخطوة';
 
   @override
-  String get stepByStepHelp =>
-      'يُفتح كل درس بعد إتمام الدرس الذي قبله. التحميل متاح دائمًا.';
+  String get stepByStepHelp => 'تُفتح الدروس بالترتيب';
 
   @override
-  String get dailyReminder => 'تذكير يومي';
-
-  @override
-  String get reminderHelp =>
-      'إشعار في الوقت الذي تختاره يفتح درسك التالي مباشرة.';
+  String get dailyReminder => 'التذكير';
 
   @override
   String get notificationsOff =>
@@ -241,8 +233,22 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get openWithoutSteps => 'أوقف خطوة بخطوة وافتحه';
+  String get finishThisFirst => 'يُفتح الدرس التالي بعد إتمام هذا الدرس';
 
   @override
-  String get finishThisFirst => 'يُفتح الدرس التالي بعد إتمام هذا الدرس';
+  String get everyDay => 'كل يوم';
+
+  @override
+  String get changeInSettings => 'التغيير من الإعدادات';
+
+  @override
+  String get phoneStorage => 'الهاتف';
+
+  @override
+  String get memoryCard => 'بطاقة الذاكرة';
+
+  @override
+  String freeSpace(String gb) {
+    return '$gb غ.ب متاحة';
+  }
 }

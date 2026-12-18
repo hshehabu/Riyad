@@ -18,10 +18,16 @@ typedef FetchBytes =
 /// Unfinished it is "2014.mp3.part", possibly with holes after a jump ahead, with the parts
 /// that are here noted in "2014.mp3.map". Complete, it gets its own name.
 class LessonFile {
-  LessonFile._(this.path, this._size, this._fetch);
+  LessonFile._(this.path, this._size, this._fetch, this._onChange);
 
-  static Future<LessonFile> open(String path, {required int size, required FetchBytes fetch}) async {
-    final file = LessonFile._(path, size, fetch);
+  /// [onChange]: some more is here (in whole percents), or the last of it.
+  static Future<LessonFile> open(
+    String path, {
+    required int size,
+    required FetchBytes fetch,
+    void Function(LessonFile file)? onChange,
+  }) async {
+    final file = LessonFile._(path, size, fetch, onChange);
     final whole = File(path);
     if (whole.existsSync()) {
       file
@@ -61,16 +67,27 @@ class LessonFile {
   /// While nothing asked for the whole lesson, only this much is fetched before it is needed.
   static const ahead = 512 * 1024;
 
+  /// What the player still gets from the network while it is paused. It swallows all it is
+  /// given, long before it needs it: without a limit a pause would not stop the downloading.
+  static const reserve = 256 * 1024;
+
+  /// The beginning it gets in any case: our files open with an index of up to 800 KB, and the
+  /// player has not loaded the lesson before it has read that.
+  static const head = 1024 * 1024;
+
   static const _piece = 64 * 1024;
   static const _saveEvery = 256 * 1024;
 
   final String path;
   final FetchBytes _fetch;
+  final void Function(LessonFile file)? _onChange;
+  int _told = -1;
   final _here = ByteRanges();
   final _readers = <_Reader>[];
   final _fills = <LessonFill>{};
   int _size;
   bool _complete = false;
+  bool _held = false;
 
   Future<void>? _work;
   CancelToken? _connection;
@@ -86,6 +103,24 @@ class LessonFile {
 
   File get _part => File('$path.part');
   File get _map => File('$path.map');
+
+  /// The player is paused: no more from the network than the [reserve].
+  void hold() {
+    if (_held) return;
+    _held = true;
+    for (final reader in _readers) {
+      reader.limit = reader.at + reserve;
+    }
+    if (_wanted() == null) _connection?.cancel();
+  }
+
+  /// It plays again.
+  void release() {
+    if (!_held) return;
+    _held = false;
+    _start();
+    _tell();
+  }
 
   // --- reading ---
 
@@ -154,6 +189,11 @@ class LessonFile {
   Future<void> _until(bool Function() met) async {
     while (!met()) {
       _start();
+      if (_work == null && _held && !_complete && _here.missing(0, _size) != null) {
+        _error = null;
+        await _news.future; // until it plays again
+        continue;
+      }
       if (_work == null) {
         // Nothing to fetch: only the last step can be missing (the file was in use).
         if (_complete || _here.missing(0, _size) != null) throw StateError('past the end');
@@ -176,7 +216,9 @@ class LessonFile {
     if (_complete) return null;
     for (final reader in _readers.reversed) {
       final at = _here.missing(reader.at, _size);
-      if (at != null && (_fills.isNotEmpty || at - reader.at < ahead)) return at;
+      if (at == null) continue;
+      final needed = _held ? at < math.max(reader.limit, head) : at - reader.at < ahead;
+      if (needed || _fills.isNotEmpty) return at;
     }
     return _fills.isEmpty ? null : _here.missing(0, _size);
   }
@@ -243,6 +285,11 @@ class LessonFile {
         await out.setPosition(at);
         await out.writeFrom(bytes);
         _here.add(at, at += bytes.length);
+        final percent = (progress * 100).floor();
+        if (percent != _told) {
+          _told = percent;
+          _onChange?.call(this);
+        }
         if ((unsaved += bytes.length) >= _saveEvery) {
           unsaved = 0;
           await _saveMap();
@@ -267,6 +314,7 @@ class LessonFile {
     _part.renameSync(path);
     _complete = true;
     if (_map.existsSync()) _map.deleteSync();
+    _onChange?.call(this);
   }
 
   Future<void> _saveMap() async {
@@ -295,8 +343,11 @@ class LessonFile {
 }
 
 class _Reader {
-  _Reader(this.at);
+  _Reader(this.at) : limit = at + LessonFile.reserve;
   int at;
+
+  /// How far it may go while the player is paused.
+  int limit;
 }
 
 /// A wish for the whole lesson.

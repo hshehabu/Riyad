@@ -109,6 +109,14 @@ class JustAudioPlayerRepository implements AudioPlayerRepository {
   Future<void> pause() => _player.pause();
 
   @override
+  Future<void> stop() async {
+    _track = null;
+    _stopped = false;
+    await _player.pause(); // or the next lesson would start by itself while loading
+    await _player.stop();
+  }
+
+  @override
   Future<void> seek(Duration to) {
     if (_stopped) _lastPosition = to;
     return _player.seek(to);

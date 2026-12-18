@@ -8,11 +8,12 @@ import '../../../../core/widgets/sheikh_logo.dart';
 import '../../../../l10n/gen/app_localizations.dart';
 import '../pages/lesson_page.dart';
 import '../player_providers.dart';
+import 'player_panel.dart';
 
-/// The familiar "now playing" bar under the lists while a lesson is loaded:
-/// progress line on top, the Sheikh's logo as artwork, what is playing, and a
-/// round play/pause button. Tap anywhere else to go back to the lesson.
-/// Landscape keeps the same layout, just shorter.
+/// The familiar "now playing" bar under the lists while a lesson is loaded: progress line
+/// on top, what is playing, previous, play and next, and a cross that stops it and puts
+/// the bar away (a swipe to the side does too). Tap anywhere else to go back to the
+/// lesson. Landscape keeps the same layout, just shorter.
 class MiniPlayer extends ConsumerWidget {
   const MiniPlayer({super.key});
 
@@ -28,77 +29,109 @@ class MiniPlayer extends ConsumerWidget {
     final bab = lesson.isIntroduction ? t.introduction : (lesson.babName ?? t.babN(lesson.babs.first));
     final total = lesson.duration.inSeconds;
 
-    return Material(
-      color: p.controlSurface,
-      child: InkWell(
-        onTap: () => LessonPage.open(context, lesson.number),
-        child: SafeArea(
-          top: false,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              LinearProgressIndicator(
-                value: total == 0 ? 0 : (position.inSeconds / total).clamp(0.0, 1.0),
-                minHeight: 2,
-                backgroundColor: p.border,
-              ),
-              SizedBox(
-                height: landscape ? 52 : 64,
-                child: Padding(
-                  padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 12, 0),
-                  child: Row(
-                    children: [
-                      SheikhLogo(size: landscape ? 36 : 42),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text.rich(
-                              TextSpan(
-                                children: [
-                                  TextSpan(
-                                    text: t.lessonN(lesson.number),
-                                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: p.title),
-                                  ),
-                                  TextSpan(
-                                    text: '  ·  $bab',
-                                    style: TextStyle(fontFamily: UiFonts.classical, fontSize: 14, color: p.body),
-                                  ),
-                                ],
+    final player = ref.read(playerProvider.notifier);
+
+    return Dismissible(
+      key: ValueKey(lesson.id),
+      onDismissed: (_) => player.close(),
+      child: Material(
+        color: p.controlSurface,
+        child: InkWell(
+          onTap: () => LessonPage.open(context, lesson.number),
+          child: SafeArea(
+            top: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                LinearProgressIndicator(
+                  value: total == 0 ? 0 : (position.inSeconds / total).clamp(0.0, 1.0),
+                  minHeight: 2,
+                  backgroundColor: p.border,
+                ),
+                SizedBox(
+                  height: landscape ? 52 : 64,
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 4, 0),
+                    child: Row(
+                      children: [
+                        // The words come first where there is little room.
+                        if (MediaQuery.sizeOf(context).width >= 400) ...[
+                          SheikhLogo(size: landscape ? 36 : 42),
+                          const SizedBox(width: 12),
+                        ],
+                        Expanded(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text.rich(
+                                TextSpan(
+                                  children: [
+                                    TextSpan(
+                                      text: t.lessonN(lesson.number),
+                                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: p.title),
+                                    ),
+                                    TextSpan(
+                                      text: '  ·  $bab',
+                                      style: TextStyle(fontFamily: UiFonts.classical, fontSize: 14, color: p.body),
+                                    ),
+                                  ],
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                               ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            Text(
-                              '${playing ? t.nowPlaying : t.paused} · ${formatProgress(position, lesson.duration)}',
-                              maxLines: 1,
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: playing ? p.primary : p.muted,
-                                fontFeatures: const [FontFeature.tabularFigures()],
+                              Text(
+                                formatProgress(position, lesson.duration),
+                                maxLines: 1,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: playing ? p.primary : p.muted,
+                                  fontFeatures: const [FontFeature.tabularFigures()],
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      IconButton.filled(
-                        onPressed: ref.read(playerProvider.notifier).togglePlay,
-                        iconSize: 26,
-                        // Brand green with a white icon in every theme (dark theme primary is pale).
-                        style: IconButton.styleFrom(
-                          backgroundColor: AppPalette.light.primary,
-                          foregroundColor: Colors.white,
+                        // Play controls keep their order in every language.
+                        Directionality(
+                          textDirection: TextDirection.ltr,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                tooltip: t.previousLesson,
+                                visualDensity: VisualDensity.compact,
+                                icon: const Icon(Icons.skip_previous_rounded),
+                                onPressed: () => player.skip(-1),
+                              ),
+                              IconButton.filled(
+                                onPressed: player.togglePlay,
+                                iconSize: 24,
+                                // The brand colour with a white icon in every theme (dark theme primary is pale).
+                                style: IconButton.styleFrom(
+                                  backgroundColor: AppPalette.light.primary,
+                                  foregroundColor: Colors.white,
+                                ),
+                                icon: Icon(playing ? Icons.pause_rounded : Icons.play_arrow_rounded),
+                              ),
+                              const NextLessonButton(),
+                            ],
+                          ),
                         ),
-                        icon: Icon(playing ? Icons.pause_rounded : Icons.play_arrow_rounded),
-                      ),
-                    ],
+                        IconButton(
+                          tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+                          visualDensity: VisualDensity.compact,
+                          iconSize: 18,
+                          color: p.muted,
+                          icon: const Icon(Icons.close_rounded),
+                          onPressed: player.close,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

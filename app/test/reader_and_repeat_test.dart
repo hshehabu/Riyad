@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pdfrx/pdfrx.dart';
 import 'package:riyad/app/theme/app_theme.dart';
 import 'package:riyad/core/storage/preferences_provider.dart';
 import 'package:riyad/features/downloads/domain/entities/download_status.dart';
@@ -18,6 +19,7 @@ import 'package:riyad/features/player/presentation/player_providers.dart';
 import 'package:riyad/features/player/presentation/widgets/full_kitab_cover.dart';
 import 'package:riyad/features/player/presentation/widgets/kitab_view.dart';
 import 'package:riyad/features/player/presentation/widgets/page_slider.dart';
+import 'package:riyad/features/player/presentation/widgets/scan_page.dart';
 import 'package:riyad/features/settings/domain/entities/app_settings.dart';
 import 'package:riyad/features/settings/presentation/settings_providers.dart';
 import 'package:riyad/l10n/gen/app_localizations.dart';
@@ -52,6 +54,9 @@ class _Prefs extends Fake implements SharedPreferencesWithCache {
 class _Audio extends Fake implements AudioPlayerRepository {
   final states = StreamController<PlaybackState>.broadcast(sync: true);
   final log = <String>[];
+
+  /// Loading waits for it.
+  Completer<void>? gate;
   @override
   bool playing = false;
   @override
@@ -63,7 +68,11 @@ class _Audio extends Fake implements AudioPlayerRepository {
   @override
   Duration? get duration => const Duration(minutes: 40);
   @override
-  Future<void> load(AudioTrack track, {Duration start = Duration.zero}) async => log.add('load ${track.id}');
+  Future<void> load(AudioTrack track, {Duration start = Duration.zero}) async {
+    await gate?.future;
+    log.add('load ${track.id}');
+  }
+
   @override
   Future<void> play() async => playing = true;
   @override
@@ -72,6 +81,8 @@ class _Audio extends Fake implements AudioPlayerRepository {
     log.add('pause');
   }
 
+  @override
+  Future<void> stop() async => playing = false;
   @override
   Future<void> seek(Duration to) async => log.add('seek ${to.inSeconds}');
   @override
@@ -120,6 +131,37 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 5));
       return (c, audio);
     }
+
+    test('a pause while the next one loads is kept', () async {
+      final (c, audio) = await playing(LessonRepeat.all, first);
+      audio.states.add(const PlaybackState(playing: true, phase: PlaybackPhase.ready));
+      audio.gate = Completer();
+      final opening = c.read(playerProvider.notifier).open(first);
+      audio
+        ..playing = false
+        ..states.add(const PlaybackState(playing: false, phase: PlaybackPhase.loading));
+      audio.gate!.complete();
+      await opening;
+      expect(audio.playing, isFalse);
+    });
+
+    test('a tap while the first one loads means: do not start', () async {
+      final (c, audio) = await playing(LessonRepeat.all, first);
+      final player = c.read(playerProvider.notifier);
+      await player.close();
+      audio
+        ..playing = false
+        ..gate = Completer();
+      final opening = player.open(first);
+      expect(c.read(playerProvider).starts, isTrue);
+      await player.togglePlay();
+      expect(c.read(playerProvider).starts, isFalse);
+      audio.gate!.complete();
+      await opening;
+      expect(audio.playing, isFalse);
+      await player.togglePlay();
+      expect(audio.playing, isTrue);
+    });
 
     test('off: it stops', () async {
       final (c, audio) = await playing(LessonRepeat.off, first);
@@ -212,25 +254,57 @@ void main() {
     final reader = find.descendant(of: find.byType(KitabReaderPage), matching: find.byType(PageSlider));
     expect(find.descendant(of: reader, matching: find.text('43')), findsOneWidget);
 
-    // Dragging the slider shows the page it would go to; letting go moves there.
+    // Dragging the slider changes the page itself; letting go leaves the kitab there.
     final slider = tester.getRect(find.descendant(of: reader, matching: find.byType(Slider)));
-    double opacity() => tester
-        .widget<AnimatedOpacity>(find.descendant(of: find.byType(PagePreview), matching: find.byType(AnimatedOpacity)))
-        .opacity;
-    expect(opacity(), 0);
+    final scrub = find.descendant(of: find.byType(PageScrub), matching: find.byType(RawImage));
+    expect(scrub, findsNothing);
     final drag = await tester.startGesture(slider.center + const Offset(40, 0));
     await drag.moveTo(slider.center);
     await settle(12);
-    expect(opacity(), 1);
-    expect(find.descendant(of: find.byType(PagePreview), matching: find.byType(RawImage)), findsOneWidget);
+    expect(scrub, findsOneWidget);
     if (autoUpdateGoldenFiles) await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/reader.png'));
-    final shown = tester.widget<PagePreview>(find.byType(PagePreview)).target.value!;
+    final shown = tester.widget<PageScrub>(find.byType(PageScrub)).target.value!;
     await drag.up();
     await settle();
-    expect(opacity(), 0);
+    expect(scrub, findsNothing);
     expect(find.descendant(of: reader, matching: find.text('$shown')), findsOneWidget);
     expect(prefs.values['reader.page.v1'], shown);
     expect(shown, greaterThan(50));
+
+    // A double tap goes closer, a drag then moves the page, another one goes back.
+    final paper = find.descendant(of: find.byType(KitabReaderPage), matching: find.byType(PdfPageView));
+    final whole = tester.getRect(paper);
+    Future<void> doubleTap() async {
+      await tester.tapAt(const Offset(160, 300));
+      await tester.pump(const Duration(milliseconds: 60));
+      await tester.tapAt(const Offset(160, 300));
+      await settle();
+    }
+
+    await doubleTap();
+    final close = tester.getRect(paper);
+    expect(close.width, closeTo(whole.width * ScanPage.doubleTapZoom, 1));
+    await tester.dragFrom(const Offset(160, 300), const Offset(60, 40));
+    await settle();
+    expect(tester.getRect(paper).left, greaterThan(close.left + 30));
+    expect(find.descendant(of: reader, matching: find.text('$shown')), findsOneWidget); // the same page
+    if (autoUpdateGoldenFiles) await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/zoomed.png'));
+    await doubleTap();
+    expect(tester.getRect(paper), whole);
+
+    // Two fingers.
+    final one = await tester.startGesture(const Offset(140, 300), pointer: 11);
+    final two = await tester.startGesture(const Offset(180, 300), pointer: 12);
+    for (var i = 0; i < 4; i++) {
+      await one.moveBy(const Offset(-10, 0));
+      await two.moveBy(const Offset(10, 0));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await one.up();
+    await two.up();
+    await settle();
+    expect(tester.getRect(paper).width, greaterThan(whole.width * 1.8));
+    await doubleTap();
 
     // Tapping the page hides the bars; back brings them back, then returns to the lesson.
     await tester.tapAt(const Offset(160, 300));

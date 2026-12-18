@@ -17,12 +17,16 @@ class PlaybackState {
 /// What the player holds right now.
 @immutable
 class NowPlaying {
-  const NowPlaying({this.lesson, this.failed = false});
+  const NowPlaying({this.lesson, this.failed = false, this.starts = false});
 
   final Lesson? lesson;
 
   /// Could not load: offline and not downloaded, host unreachable, ...
   final bool failed;
+
+  /// It starts by itself once it is loaded. A tap on the button or a pause from the
+  /// headphones meanwhile changes that.
+  final bool starts;
 }
 
 /// Everything the audio engine needs to load a lesson (and show it on the lock screen).

@@ -4,10 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:pdfrx/pdfrx.dart';
 
 import '../../../../core/theme/app_palette.dart';
+import 'scan_colors.dart';
+import 'scan_page.dart';
+import 'scan_pictures.dart';
 
 /// A thin slider over all the pages. It runs from right to left, like the book, in every
-/// language. While it is dragged [target] holds the page under the thumb ([PagePreview]
-/// shows it); the kitab moves there on release.
+/// language. While it is dragged [target] holds the page under the thumb, which [PageScrub]
+/// shows in the place of the kitab; the kitab itself moves there on release.
 class PageSlider extends StatelessWidget {
   const PageSlider({
     super.key,
@@ -98,25 +101,22 @@ class PageSlider extends StatelessWidget {
   }
 }
 
-/// A small picture of the page the slider points at, above the thumb.
-class PagePreview extends StatefulWidget {
-  const PagePreview({super.key, required this.document, required this.target, required this.height});
+/// The page itself while the slider is dragged: it changes under the thumb, over the kitab.
+class PageScrub extends StatefulWidget {
+  const PageScrub({super.key, required this.document, required this.target, required this.fitWidth});
 
   final PdfDocument document;
   final ValueNotifier<int?> target;
-  final double height;
+  final bool fitWidth;
 
   @override
-  State<PagePreview> createState() => _PagePreviewState();
+  State<PageScrub> createState() => _PageScrubState();
 }
 
-class _PagePreviewState extends State<PagePreview> {
-  static const _kept = 40;
-
-  /// Pictures already drawn, oldest first.
-  final _pictures = <int, ui.Image>{};
-  int? _shown;
-  int _last = 1; // where it fades out
+class _PageScrubState extends State<PageScrub> {
+  late final _pictures = ScanPictures.of(widget.document);
+  ui.Image? _picture;
+  int? _page; // the one in the picture
   bool _drawing = false;
 
   @override
@@ -128,38 +128,39 @@ class _PagePreviewState extends State<PagePreview> {
   @override
   void dispose() {
     widget.target.removeListener(_onTarget);
-    for (final picture in _pictures.values) {
-      picture.dispose();
-    }
+    _picture?.dispose();
     super.dispose();
   }
 
   void _onTarget() {
-    setState(() => _last = widget.target.value ?? _last);
-    _draw();
+    if (widget.target.value == null) {
+      // The kitab has moved there and begins with the same picture: nothing is seen to change.
+      _picture?.dispose();
+      setState(() => _picture = _page = null);
+    } else {
+      _draw();
+    }
   }
 
   /// Draws the page pointed at now; pages passed meanwhile are skipped, so a fast drag
-  /// never queues up work.
+  /// never queues up work, and the last picture stays until the next one is ready.
   Future<void> _draw() async {
     if (_drawing) return;
     _drawing = true;
     try {
       while (mounted) {
         final page = widget.target.value;
-        if (page == null || page == _shown) return;
-        if (!_pictures.containsKey(page)) {
-          final scan = widget.document.pages[page - 1];
-          final height = widget.height * MediaQuery.devicePixelRatioOf(context);
-          final raw = await scan.render(fullWidth: height * scan.width / scan.height, fullHeight: height);
-          if (raw == null) return;
-          final picture = await raw.createImage();
-          raw.dispose();
-          if (!mounted) return picture.dispose();
-          _pictures[page] = picture;
-        }
-        setState(() => _shown = page);
-        if (_pictures.length > _kept) _pictures.remove(_pictures.keys.firstWhere((k) => k != page))!.dispose();
+        if (page == null || page == _page) return;
+        await _pictures.draw(page, MediaQuery.sizeOf(context).width * MediaQuery.devicePixelRatioOf(context) * 0.55);
+        final picture = _pictures.copyOf(page);
+        if (picture == null) return;
+        if (!mounted || widget.target.value == null) return picture.dispose();
+        final old = _picture;
+        setState(() {
+          _picture = picture;
+          _page = page;
+        });
+        old?.dispose();
       }
     } finally {
       _drawing = false;
@@ -168,34 +169,38 @@ class _PagePreviewState extends State<PagePreview> {
 
   @override
   Widget build(BuildContext context) {
+    final picture = _picture, page = _page;
+    if (picture == null || page == null) return const SizedBox.shrink();
     final p = AppPalette.of(context);
-    final pages = widget.document.pages;
-    final scan = pages[_last - 1];
-    final along = pages.length < 2 ? 0.0 : (_last - 1) / (pages.length - 1);
+    final inset = scanInset(widget.fitWidth);
     return IgnorePointer(
-      child: AnimatedOpacity(
-        opacity: widget.target.value == null ? 0 : 1,
-        duration: const Duration(milliseconds: 140),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-          child: Align(
-            alignment: Alignment(1 - 2 * along, 1), // page 1 is on the right
-            child: Container(
-              width: widget.height * scan.width / scan.height,
-              height: widget.height,
-              clipBehavior: Clip.antiAlias,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(8),
-                boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 16, offset: Offset(0, 4))],
+      child: ColoredBox(
+        color: p.kitabDesk,
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final size = scanSize(
+              widget.document.pages[page - 1],
+              inset.deflateSize(box.biggest),
+              fitWidth: widget.fitWidth,
+            );
+            return ClipRect(
+              child: Padding(
+                padding: inset,
+                child: OverflowBox(
+                  alignment: widget.fitWidth ? Alignment.topCenter : Alignment.center,
+                  maxHeight: double.infinity,
+                  child: Container(
+                    width: size.width,
+                    height: size.height,
+                    foregroundDecoration: BoxDecoration(border: Border.all(color: p.border)),
+                    child: ScanColors(
+                      child: RawImage(image: picture, fit: BoxFit.fill),
+                    ),
+                  ),
+                ),
               ),
-              foregroundDecoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: p.border),
-              ),
-              child: _shown == null ? null : RawImage(image: _pictures[_shown], fit: BoxFit.contain),
-            ),
-          ),
+            );
+          },
         ),
       ),
     );

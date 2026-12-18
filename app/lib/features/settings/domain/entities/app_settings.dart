@@ -18,6 +18,7 @@ class AppSettings {
     this.stepByStep = false,
     this.reminderOn = false,
     this.reminderMinutes = defaultReminder,
+    this.reminderDays = everyDay,
     this.listView = LessonListView.kutub,
   });
 
@@ -34,12 +35,14 @@ class AppSettings {
   /// Each lesson opens after the one before is finished (see StepByStep).
   final bool stepByStep;
 
-  /// The daily reminder, and its time in minutes after midnight.
+  /// The reminder, its time in minutes after midnight, and its days (1 = Monday, as in DateTime).
   final bool reminderOn;
   final int reminderMinutes;
+  final Set<int> reminderDays;
 
   /// 8 in the evening, after the day's work and prayers.
   static const defaultReminder = 20 * 60;
+  static const everyDay = {1, 2, 3, 4, 5, 6, 7};
 
   final LessonListView listView;
 
@@ -53,6 +56,7 @@ class AppSettings {
     bool? stepByStep,
     bool? reminderOn,
     int? reminderMinutes,
+    Set<int>? reminderDays,
     LessonListView? listView,
   }) => AppSettings(
     theme: theme ?? this.theme,
@@ -62,6 +66,7 @@ class AppSettings {
     stepByStep: stepByStep ?? this.stepByStep,
     reminderOn: reminderOn ?? this.reminderOn,
     reminderMinutes: reminderMinutes ?? this.reminderMinutes,
+    reminderDays: reminderDays ?? this.reminderDays,
     listView: listView ?? this.listView,
   );
 }

@@ -27,11 +27,17 @@ Lesson _lesson(int n, {int size = 100}) => Lesson(
 
 /// Finishes each lesson when the test says so and records what was asked of it.
 class _ManualRepo implements DownloadsRepository {
+  @override
+  void playing(Lesson? lesson) {}
+
   final started = <int>[], kept = <int>[], discarded = <int>[];
   final _done = <int, Completer<String>>{};
 
   void finish(int n) => _done[n]!.complete('/lessons/$n.mp4');
   void fail(int n) => _done[n]!.completeError(Exception('offline'));
+
+  @override
+  Stream<({int lesson, double progress, String? path})> get changes => const Stream.empty();
 
   @override
   Future<Map<int, String>> downloaded() async => {};
@@ -190,7 +196,8 @@ void main() {
     final repo = DownloadsRepositoryImpl(
       urisFor: (f) => [Uri.parse('https://host/$f')],
       dio: Dio()..httpClientAdapter = server,
-      directory: dir,
+      homes: () async => [dir],
+      lessons: () async => const [],
     );
     final l = _lesson(5, size: 10);
     final path = await repo.download(l, onProgress: (_) {}).done;

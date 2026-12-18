@@ -8,12 +8,19 @@ abstract interface class DownloadsRepository {
   /// Bytes already here of unfinished downloads: lesson number -> size.
   Future<Map<int, int>> partials();
 
+  /// The lesson heard now, null in a pause: only then more of it is fetched than is needed.
+  void playing(Lesson? lesson);
+
   /// Continues after the bytes a paused or interrupted download left behind.
   DownloadTask download(Lesson lesson, {required void Function(double progress) onProgress});
 
   /// An address on this phone to listen to the lesson. What is saved is played from the
   /// phone; the rest comes from the network once, and is saved on the way.
   Future<Uri> listenUri(Lesson lesson);
+
+  /// More of a lesson is here, however it came: by a download or only by listening.
+  /// `path` once it is complete.
+  Stream<({int lesson, double progress, String? path})> get changes;
 
   Future<void> delete(String path);
 

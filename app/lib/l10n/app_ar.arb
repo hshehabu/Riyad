@@ -54,11 +54,9 @@
   "downloading": "جارٍ التحميل",
   "downloadPaused": "التحميل متوقف",
   "lessonExplains": "الدرس الذي يشرح هذه الصفحة",
-  "studySection": "الدراسة",
   "stepByStep": "خطوة بخطوة",
-  "stepByStepHelp": "يُفتح كل درس بعد إتمام الدرس الذي قبله. التحميل متاح دائمًا.",
-  "dailyReminder": "تذكير يومي",
-  "reminderHelp": "إشعار في الوقت الذي تختاره يفتح درسك التالي مباشرة.",
+  "stepByStepHelp": "تُفتح الدروس بالترتيب",
+  "dailyReminder": "التذكير",
   "notificationsOff": "الإشعارات متوقفة لهذا التطبيق. فعّلها من إعدادات الهاتف.",
   "reminderTitle": "حان وقت درسك",
   "reminderNext": "الدرس {n} في انتظارك",
@@ -66,6 +64,10 @@
   "lockedTitle": "الدرس {n} لم يُفتح بعد",
   "lockedBody": "خطوة بخطوة مفعّلة: تُفتح الدروس بالترتيب.",
   "continueLessonN": "تابع الدرس {n}",
-  "openWithoutSteps": "أوقف خطوة بخطوة وافتحه",
-  "finishThisFirst": "يُفتح الدرس التالي بعد إتمام هذا الدرس"
+  "finishThisFirst": "يُفتح الدرس التالي بعد إتمام هذا الدرس",
+  "everyDay": "كل يوم",
+  "changeInSettings": "التغيير من الإعدادات",
+  "phoneStorage": "الهاتف",
+  "memoryCard": "بطاقة الذاكرة",
+  "freeSpace": "{gb} غ.ب متاحة"
 }

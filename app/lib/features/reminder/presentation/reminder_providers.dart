@@ -16,8 +16,8 @@ final reminderNotificationsProvider = Provider<ReminderNotifications?>((ref) => 
 final reminderSyncProvider = Provider<void>((ref) {
   final notifications = ref.watch(reminderNotificationsProvider);
   if (notifications == null) return;
-  final (on, minutes, code) = ref.watch(
-    settingsProvider.select((s) => (s.reminderOn, s.reminderMinutes, s.languageCode)),
+  final (on, minutes, days, code) = ref.watch(
+    settingsProvider.select((s) => (s.reminderOn, s.reminderMinutes, s.reminderDays, s.languageCode)),
   );
   if (!on) {
     notifications.off().ignore();
@@ -27,7 +27,8 @@ final reminderSyncProvider = Provider<void>((ref) {
   final phone = PlatformDispatcher.instance.locale.languageCode;
   final t = lookupAppLocalizations(Locale(code ?? (AppSettings.supportedLanguages.contains(phone) ? phone : 'am')));
   notifications
-      .daily(
+      .weekly(
+        days,
         minutes,
         title: t.reminderTitle,
         body: next == null ? t.appTitle : t.reminderNext(next.number),

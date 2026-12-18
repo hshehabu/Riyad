@@ -22,6 +22,9 @@ class Lesson {
   int get id => number;
   String get localName => audioFile;
 
+  /// Where a download is kept inside the app's folder, named for people.
+  String get savedAs => 'الدرس ${'$number'.padLeft(3, '0')}.${audioFile.split('.').last}';
+
   /// File name on the audio host, e.g. "243.mp4".
   final String audioFile;
   final Duration duration;

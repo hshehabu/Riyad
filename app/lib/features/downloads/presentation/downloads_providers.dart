@@ -3,31 +3,36 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../lessons/domain/entities/lesson.dart';
 import '../../lessons/presentation/providers/lessons_providers.dart';
 import '../../../core/config/audio_hosts.dart';
+import '../../../core/storage/preferences_provider.dart';
 import '../data/downloads_repository_impl.dart';
+import '../data/storage_places.dart';
 import '../domain/entities/download_status.dart';
 import '../domain/repositories/downloads_repository.dart';
 
-final downloadsRepositoryProvider = Provider<DownloadsRepository>(
-  (ref) => DownloadsRepositoryImpl(urisFor: ref.watch(audioHostsProvider).urisFor),
-);
+/// The places to keep downloads, and the one chosen (null: the phone itself).
+final storagePlacesProvider = FutureProvider<List<StoragePlace>>((ref) => const StoragePlaces()());
+final storageChoiceProvider = NotifierProvider<StorageChoice, String?>(StorageChoice.new);
 
-/// The lesson whose page is open. Only that lesson is saved whole while it plays; once
-/// the student leaves its page, only what the player still asks for is kept.
-final lessonOnScreenProvider = NotifierProvider<LessonOnScreen, int?>(LessonOnScreen.new);
+class StorageChoice extends Notifier<String?> {
+  static const _key = 'downloads.place.v1';
 
-class LessonOnScreen extends Notifier<int?> {
   @override
-  int? build() => null;
+  String? build() => ref.watch(preferencesProvider).getString(_key);
 
-  // Both come a moment after the page changes, when the app may already be closing.
-  void show(int lesson) {
-    if (ref.mounted) state = lesson;
-  }
-
-  void hide(int lesson) {
-    if (ref.mounted && state == lesson) state = null;
+  /// For new downloads; those already here stay where they are and go on working.
+  void choose(StoragePlace place) {
+    state = place.path;
+    ref.read(preferencesProvider).setString(_key, place.path).ignore();
   }
 }
+
+final downloadsRepositoryProvider = Provider<DownloadsRepository>(
+  (ref) => DownloadsRepositoryImpl(
+    urisFor: ref.watch(audioHostsProvider).urisFor,
+    homes: () => const StoragePlaces().homes(ref.read(storageChoiceProvider)),
+    lessons: () => ref.read(lessonsProvider.future),
+  ),
+);
 
 /// lesson id -> status; lessons missing from the map are not downloaded.
 final downloadsProvider = AsyncNotifierProvider<DownloadsController, Map<int, DownloadStatus>>(DownloadsController.new);
@@ -45,10 +50,8 @@ class DownloadsController extends AsyncNotifier<Map<int, DownloadStatus>> {
 
   @override
   Future<Map<int, DownloadStatus>> build() async {
-    ref.listen(lessonOnScreenProvider, (_, shown) {
-      final listening = _listening;
-      if (listening != null && listening.id != shown) _stop(listening.id);
-    });
+    final changes = ref.watch(downloadsRepositoryProvider).changes.listen(_onChange);
+    ref.onDispose(changes.cancel);
     final files = await ref.watch(downloadsRepositoryProvider).downloaded();
     final partials = await _repo.partials();
     return {
@@ -62,6 +65,13 @@ class DownloadsController extends AsyncNotifier<Map<int, DownloadStatus>> {
   Map<int, DownloadStatus> get _map => state.value ?? const {};
 
   void _set(int lesson, DownloadStatus status) => state = AsyncData({..._map, lesson: status});
+
+  /// The player also keeps the little it reads ahead, with no download running: the ring
+  /// must show that too, and a lesson completed that way is a downloaded one.
+  void _onChange(({int lesson, double progress, String? path}) c) {
+    if (state.value == null || _running.containsKey(c.lesson)) return;
+    _set(c.lesson, c.path == null ? NotDownloaded(c.progress) : Downloaded(c.path!));
+  }
 
   DownloadStatus statusOf(int lesson) => _map[lesson] ?? const NotDownloaded();
 
@@ -82,16 +92,24 @@ class DownloadsController extends AsyncNotifier<Map<int, DownloadStatus>> {
     return _finished[n] = _download(lesson);
   }
 
-  /// Save [lesson] while it is played and its page is open, so hearing it again costs no
-  /// data. Quiet: without a connection it keeps what it got and goes on with the next call.
-  /// The lesson listened to before stops where it is, unless the student asked for it.
-  void saveWhileListening(Lesson lesson) {
+  /// Save [lesson] while it plays, so hearing it again costs no data. Quiet: without a
+  /// connection it keeps what it got and goes on with the next call. The lesson listened to
+  /// before stops where it is, unless the student asked for it. [started]: play was pressed
+  /// now, which also takes back a "stop" on the download button.
+  void saveWhileListening(Lesson lesson, {bool started = false}) {
     final before = _listening;
     if (before != null && before != lesson) _stop(before.id);
-    if (ref.read(lessonOnScreenProvider) != lesson.id) return;
+    if (started) _declined.remove(lesson.id);
+    _repo.playing(localPath(lesson.id) == null ? lesson : null);
     if (localPath(lesson.id) != null || _running.containsKey(lesson.id) || _declined.contains(lesson.id)) return;
     _listening = lesson;
     (_finished[lesson.id] = _download(lesson, quiet: true)).ignore();
+  }
+
+  /// The audio was paused or closed: so is its saving. What is here stays.
+  void stopSavingWhileListening() {
+    _repo.playing(null);
+    if (_listening case final lesson?) _stop(lesson.id);
   }
 
   Future<void> _download(Lesson lesson, {bool quiet = false}) async {

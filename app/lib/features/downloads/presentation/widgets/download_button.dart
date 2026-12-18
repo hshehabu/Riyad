@@ -9,9 +9,10 @@ import '../../domain/entities/download_status.dart';
 import '../bulk_downloads_provider.dart';
 import '../downloads_providers.dart';
 
-/// One 22px circle for every state, so the row never shifts:
-/// outline arrow (download) -> progress ring with a stop square (tap to cancel)
-/// -> filled circle (downloaded; tap to delete).
+/// Always the same arrow in a circle, so it never needs explaining. The circle is empty
+/// before anything is here, shows how far it is while unfinished (in colour while bytes
+/// arrive, grey while it waits), and is filled when the lesson is on the phone.
+/// A tap starts, pauses or goes on; on a filled one it offers to delete.
 class DownloadButton extends ConsumerWidget {
   const DownloadButton({super.key, required this.lesson});
 
@@ -26,46 +27,48 @@ class DownloadButton extends ConsumerWidget {
     final status = ref.watch(downloadsProvider.select((s) => s.value?[lesson.number])) ?? const NotDownloaded();
     final ctrl = ref.read(downloadsProvider.notifier);
 
-    final (tooltip, icon, onTap) = switch (status) {
-      Downloading(:final progress) => (
-        MaterialLocalizations.of(context).cancelButtonLabel,
-        Stack(
-          alignment: Alignment.center,
-          children: [
-            SizedBox.square(
-              dimension: _size - 2,
-              child: CircularProgressIndicator(
-                value: progress == 0 ? null : progress,
-                strokeWidth: 2,
-                backgroundColor: p.border,
+    final (fraction, active) = switch (status) {
+      Downloading(:final progress) => (progress.clamp(0.03, 1.0).toDouble(), true), // a start to be seen
+      NotDownloaded(:final partial) => (partial > 0 ? partial.clamp(0.03, 1.0).toDouble() : 0.0, false),
+      Downloaded() => (1.0, false),
+    };
+    final icon = status is Downloaded
+        ? Container(
+            width: _size - 2,
+            height: _size - 2,
+            decoration: BoxDecoration(color: p.primary, shape: BoxShape.circle),
+            child: Icon(Icons.arrow_downward_rounded, size: 13, color: p.onPrimary),
+          )
+        : Stack(
+            alignment: Alignment.center,
+            children: [
+              SizedBox.square(
+                dimension: _size - 2,
+                child: CircularProgressIndicator(
+                  value: fraction,
+                  strokeWidth: 1.8,
+                  color: active ? p.primary : p.muted,
+                  backgroundColor: fraction == 0 ? p.muted.withValues(alpha: 0.55) : p.border,
+                ),
               ),
-            ),
-            Container(
-              width: 7,
-              height: 7,
-              decoration: BoxDecoration(color: p.primary, borderRadius: BorderRadius.circular(1.5)),
-            ),
-          ],
-        ),
-        () {
-          ref.read(bulkDownloadsProvider.notifier).cancel([lesson]); // also leaves a book or bab download
-          ctrl.cancel(lesson);
-        },
-      ),
-      Downloaded() => (
-        t.downloaded,
-        Container(
-          width: _size - 2,
-          height: _size - 2,
-          decoration: BoxDecoration(color: p.primary, shape: BoxShape.circle),
-          child: Icon(Icons.arrow_downward_rounded, size: 13, color: p.onPrimary),
-        ),
-        () => _confirmDelete(context, t, () => ctrl.delete(lesson.number)),
-      ),
-      NotDownloaded() => (
-        '${t.download} · ${t.megabytes(formatMegabytes(lesson.sizeBytes))}',
-        Icon(Icons.arrow_circle_down_outlined, size: _size, color: p.muted.withValues(alpha: 0.7)),
-        () async {
+              Icon(Icons.arrow_downward_rounded, size: 13, color: active ? p.primary : p.muted),
+            ],
+          );
+    final size = t.megabytes(formatMegabytes(lesson.sizeBytes));
+    final tooltip = switch (status) {
+      Downloading() => t.pauseDownload,
+      Downloaded() => t.downloaded,
+      NotDownloaded(:final partial) => '${partial > 0 ? t.resumeDownload : t.download} · $size',
+    };
+
+    Future<void> onTap() async {
+      switch (status) {
+        case Downloading():
+          ref.read(bulkDownloadsProvider.notifier).pause([lesson]); // when it is part of a whole book
+          ctrl.pause(lesson.number);
+        case Downloaded():
+          await _confirmDelete(context, t, () => ctrl.delete(lesson.number));
+        case NotDownloaded():
           try {
             await ctrl.download(lesson);
           } catch (_) {
@@ -73,9 +76,8 @@ class DownloadButton extends ConsumerWidget {
               ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.downloadFailed)));
             }
           }
-        },
-      ),
-    };
+      }
+    }
 
     return Tooltip(
       message: tooltip,

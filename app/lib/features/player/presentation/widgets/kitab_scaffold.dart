@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../core/theme/app_palette.dart';
+import 'scan_colors.dart';
 
 /// A kitab between a top bar and controls at the bottom. Tapping the kitab toggles focus
 /// mode (no bars, controls or system bars); in landscape the bars are lower.
@@ -86,7 +87,7 @@ class _KitabScaffoldState extends State<KitabScaffold> with SingleTickerProvider
                   animation: _focusAmount,
                   // In focus mode the page stays clear of the camera cut-out.
                   builder: (context, child) => ColoredBox(
-                    color: Color.lerp(p.kitabDesk, Colors.white, _focusAmount.value)!,
+                    color: Color.lerp(p.kitabDesk, ScanColors.paper(p), _focusAmount.value)!,
                     child: Padding(
                       padding: EdgeInsets.fromLTRB(bars.left, bars.top * _focusAmount.value, bars.right, 0),
                       child: child,

@@ -91,7 +91,8 @@ void main() {
         for (final h in ['down', 'full', 'backup', 'spare']) Uri.parse('https://$h/$f'),
       ],
       dio: Dio()..httpClientAdapter = net,
-      directory: dir,
+      homes: () async => [dir],
+      lessons: () async => const [],
     );
     const lesson = Lesson(
       number: 5,

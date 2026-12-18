@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
 
-/// The daily reminder, made by the phone itself: no server and no internet.
+/// The reminder, made by the phone itself: no server and no internet.
 /// Tapping it opens the app at the lesson to study (see [taps] and [takeLaunch]).
 class ReminderNotifications {
   ReminderNotifications([FlutterLocalNotificationsPlugin? plugin])
@@ -12,7 +12,10 @@ class ReminderNotifications {
   final FlutterLocalNotificationsPlugin _plugin;
   final _taps = StreamController<void>.broadcast();
   bool _launched = false;
-  static const _id = 1;
+
+  /// One notification for each day of the week, with the day as its id.
+  static const _week = [1, 2, 3, 4, 5, 6, 7];
+  int _turn = 0;
 
   /// A tap on the reminder while the app is running.
   Stream<void> get taps => _taps.stream;
@@ -57,30 +60,50 @@ class ReminderNotifications {
     }
   }
 
-  /// Every day at [minutes] after midnight, replacing the one before.
-  Future<void> daily(int minutes, {required String title, required String body, required String channel}) async {
+  /// At [minutes] after midnight on these [days] (1 = Monday), replacing those before.
+  Future<void> weekly(
+    Set<int> days,
+    int minutes, {
+    required String title,
+    required String body,
+    required String channel,
+  }) async {
+    final turn = ++_turn;
     final now = tz.TZDateTime.now(tz.local);
-    var at = tz.TZDateTime(tz.local, now.year, now.month, now.day, minutes ~/ 60, minutes % 60);
-    if (!at.isAfter(now)) at = at.add(const Duration(days: 1));
-    await _plugin.zonedSchedule(
-      id: _id,
-      scheduledDate: at,
-      title: title,
-      body: body,
-      notificationDetails: NotificationDetails(
-        android: AndroidNotificationDetails(
-          'reminder',
-          channel,
-          importance: Importance.high,
-          priority: Priority.high,
-          category: AndroidNotificationCategory.reminder,
+    for (final day in _week) {
+      if (turn != _turn) return; // changed again meanwhile
+      if (!days.contains(day)) {
+        await _plugin.cancel(id: day);
+        continue;
+      }
+      tz.TZDateTime on(int ahead) =>
+          tz.TZDateTime(tz.local, now.year, now.month, now.day + ahead, minutes ~/ 60, minutes % 60);
+      final ahead = (day - now.weekday) % 7;
+      await _plugin.zonedSchedule(
+        id: day,
+        scheduledDate: on(ahead).isAfter(now) ? on(ahead) : on(ahead + 7),
+        title: title,
+        body: body,
+        notificationDetails: NotificationDetails(
+          android: AndroidNotificationDetails(
+            'reminder',
+            channel,
+            importance: Importance.high,
+            priority: Priority.high,
+            category: AndroidNotificationCategory.reminder,
+          ),
         ),
-      ),
-      // A few minutes late at most, and no special permission is needed.
-      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-      matchDateTimeComponents: DateTimeComponents.time,
-    );
+        // A few minutes late at most, and no special permission is needed.
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
+      );
+    }
   }
 
-  Future<void> off() => _plugin.cancel(id: _id);
+  Future<void> off() async {
+    _turn++;
+    for (final day in _week) {
+      await _plugin.cancel(id: day);
+    }
+  }
 }

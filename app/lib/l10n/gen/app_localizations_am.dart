@@ -195,20 +195,13 @@ class AppLocalizationsAm extends AppLocalizations {
   String get lessonExplains => 'ይህን ገጽ የሚያብራራው ክፍል';
 
   @override
-  String get studySection => 'ጥናት';
-
-  @override
   String get stepByStep => 'ደረጃ በደረጃ';
 
   @override
-  String get stepByStepHelp =>
-      'እያንዳንዱ ክፍል የሚከፈተው ከበፊቱ ያለውን ሲጨርሱ ነው። ማውረድ ሁልጊዜ ይቻላል።';
+  String get stepByStepHelp => 'ክፍሎች በቅደም ተከተል ይከፈታሉ';
 
   @override
-  String get dailyReminder => 'የዕለት ማስታወሻ';
-
-  @override
-  String get reminderHelp => 'በመረጡት ሰዓት የሚመጣ ማሳወቂያ ቀጣዩን ክፍል በቀጥታ ይከፍታል።';
+  String get dailyReminder => 'ማስታወሻ';
 
   @override
   String get notificationsOff =>
@@ -239,8 +232,22 @@ class AppLocalizationsAm extends AppLocalizations {
   }
 
   @override
-  String get openWithoutSteps => 'ደረጃ በደረጃን አጥፍተው ይክፈቱ';
+  String get finishThisFirst => 'ቀጣዩ ክፍል የሚከፈተው ይህን ሲጨርሱ ነው';
 
   @override
-  String get finishThisFirst => 'ቀጣዩ ክፍል የሚከፈተው ይህን ሲጨርሱ ነው';
+  String get everyDay => 'በየቀኑ';
+
+  @override
+  String get changeInSettings => 'ከማስተካከያ ይቀይሩ';
+
+  @override
+  String get phoneStorage => 'ስልክ';
+
+  @override
+  String get memoryCard => 'ሚሞሪ ካርድ';
+
+  @override
+  String freeSpace(String gb) {
+    return '$gb ጊባ ነጻ';
+  }
 }

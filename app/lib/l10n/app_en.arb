@@ -144,11 +144,9 @@
   "downloading": "Downloading",
   "downloadPaused": "Download paused",
   "lessonExplains": "The lesson that explains this page",
-  "studySection": "Study",
   "stepByStep": "Step by step",
-  "stepByStepHelp": "Each lesson opens once you finish the one before. Downloading always works.",
-  "dailyReminder": "Daily reminder",
-  "reminderHelp": "A notification at your chosen time opens your next lesson directly.",
+  "stepByStepHelp": "Lessons open in order",
+  "dailyReminder": "Reminder",
   "notificationsOff": "Notifications are off for this app. Turn them on in the phone's settings.",
   "reminderTitle": "Time for your lesson",
   "reminderNext": "Lesson {n} is waiting for you",
@@ -177,6 +175,17 @@
       }
     }
   },
-  "openWithoutSteps": "Turn off step by step and open it",
-  "finishThisFirst": "The next lesson opens when you finish this one"
+  "finishThisFirst": "The next lesson opens when you finish this one",
+  "everyDay": "Every day",
+  "changeInSettings": "Change in settings",
+  "phoneStorage": "Phone",
+  "memoryCard": "Memory card",
+  "freeSpace": "{gb} GB free",
+  "@freeSpace": {
+    "placeholders": {
+      "gb": {
+        "type": "String"
+      }
+    }
+  }
 }

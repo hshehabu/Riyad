@@ -15,6 +15,9 @@ abstract interface class AudioPlayerRepository {
 
   Future<void> play();
   Future<void> pause();
+
+  /// Ends playback and removes the notification; [load] starts again.
+  Future<void> stop();
   Future<void> seek(Duration to);
   Future<void> setSpeed(double speed);
   Future<void> dispose();

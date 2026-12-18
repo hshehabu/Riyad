@@ -424,12 +424,6 @@ abstract class AppLocalizations {
   /// **'The lesson that explains this page'**
   String get lessonExplains;
 
-  /// No description provided for @studySection.
-  ///
-  /// In en, this message translates to:
-  /// **'Study'**
-  String get studySection;
-
   /// No description provided for @stepByStep.
   ///
   /// In en, this message translates to:
@@ -439,20 +433,14 @@ abstract class AppLocalizations {
   /// No description provided for @stepByStepHelp.
   ///
   /// In en, this message translates to:
-  /// **'Each lesson opens once you finish the one before. Downloading always works.'**
+  /// **'Lessons open in order'**
   String get stepByStepHelp;
 
   /// No description provided for @dailyReminder.
   ///
   /// In en, this message translates to:
-  /// **'Daily reminder'**
+  /// **'Reminder'**
   String get dailyReminder;
-
-  /// No description provided for @reminderHelp.
-  ///
-  /// In en, this message translates to:
-  /// **'A notification at your chosen time opens your next lesson directly.'**
-  String get reminderHelp;
 
   /// No description provided for @notificationsOff.
   ///
@@ -496,17 +484,41 @@ abstract class AppLocalizations {
   /// **'Continue with lesson {n}'**
   String continueLessonN(int n);
 
-  /// No description provided for @openWithoutSteps.
-  ///
-  /// In en, this message translates to:
-  /// **'Turn off step by step and open it'**
-  String get openWithoutSteps;
-
   /// No description provided for @finishThisFirst.
   ///
   /// In en, this message translates to:
   /// **'The next lesson opens when you finish this one'**
   String get finishThisFirst;
+
+  /// No description provided for @everyDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Every day'**
+  String get everyDay;
+
+  /// No description provided for @changeInSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Change in settings'**
+  String get changeInSettings;
+
+  /// No description provided for @phoneStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone'**
+  String get phoneStorage;
+
+  /// No description provided for @memoryCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Memory card'**
+  String get memoryCard;
+
+  /// No description provided for @freeSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'{gb} GB free'**
+  String freeSpace(String gb);
 }
 
 class _AppLocalizationsDelegate

@@ -9,11 +9,17 @@ import 'package:riyad/features/lessons/domain/entities/lesson.dart';
 
 /// A download that stays stuck (no bytes, no error) until the test finishes it.
 class _StuckRepo implements DownloadsRepository {
+  @override
+  void playing(Lesson? lesson) {}
+
   final done = Completer<String>();
   void Function(double)? progress;
   bool cancelled = false;
   int started = 0;
   final deleted = <String>[];
+
+  @override
+  Stream<({int lesson, double progress, String? path})> get changes => const Stream.empty();
 
   @override
   Future<Map<int, String>> downloaded() async => {};
@@ -80,24 +86,33 @@ void main() {
     expect(repo.deleted, ['/lessons/007.mp4']);
   });
 
-  test('a lesson saves itself only while its page is open', () async {
+  test('saving goes with the audio: on with play, off with pause, and pause on the button holds', () async {
     final repo = _StuckRepo();
     final c = ProviderContainer(overrides: [downloadsRepositoryProvider.overrideWithValue(repo)]);
     addTearDown(c.dispose);
     await c.read(downloadsProvider.future);
     final ctrl = c.read(downloadsProvider.notifier);
-    final page = c.read(lessonOnScreenProvider.notifier);
 
-    ctrl.saveWhileListening(lesson); // playing from the bar, page closed: nothing more is fetched
-    expect(repo.started, 0);
-
-    page.show(7);
-    ctrl.saveWhileListening(lesson);
+    ctrl.saveWhileListening(lesson, started: true);
+    await Future<void>.delayed(Duration.zero);
     expect(repo.started, 1);
-    expect(repo.cancelled, isFalse);
+    repo.progress!(0.3);
 
-    page.hide(7); // the student went back: what is saved stays, the rest is not fetched
+    ctrl.stopSavingWhileListening(); // paused: what is here stays, and shows
     expect(repo.cancelled, isTrue);
-    expect(ctrl.statusOf(7), isA<NotDownloaded>());
+    expect((ctrl.statusOf(7) as NotDownloaded).partial, 0.3);
+
+    ctrl.saveWhileListening(lesson, started: true);
+    expect(repo.started, 2);
+    ctrl.pause(7); // the button: not again by itself while it goes on playing
+    ctrl.saveWhileListening(lesson);
+    expect(repo.started, 2);
+    ctrl.saveWhileListening(lesson, started: true); // play pressed again
+    expect(repo.started, 3);
+
+    unawaited(ctrl.download(lesson)); // asked for: goes on after a pause of the audio
+    repo.cancelled = false;
+    ctrl.stopSavingWhileListening();
+    expect(repo.cancelled, isFalse);
   });
 }

@@ -54,11 +54,9 @@
   "downloading": "እየወረደ ነው",
   "downloadPaused": "ማውረዱ ቆሟል",
   "lessonExplains": "ይህን ገጽ የሚያብራራው ክፍል",
-  "studySection": "ጥናት",
   "stepByStep": "ደረጃ በደረጃ",
-  "stepByStepHelp": "እያንዳንዱ ክፍል የሚከፈተው ከበፊቱ ያለውን ሲጨርሱ ነው። ማውረድ ሁልጊዜ ይቻላል።",
-  "dailyReminder": "የዕለት ማስታወሻ",
-  "reminderHelp": "በመረጡት ሰዓት የሚመጣ ማሳወቂያ ቀጣዩን ክፍል በቀጥታ ይከፍታል።",
+  "stepByStepHelp": "ክፍሎች በቅደም ተከተል ይከፈታሉ",
+  "dailyReminder": "ማስታወሻ",
   "notificationsOff": "ለዚህ መተግበሪያ ማሳወቂያ ተዘግቷል። በስልኩ ቅንብሮች ውስጥ ይክፈቱት።",
   "reminderTitle": "የትምህርት ሰዓት ደርሷል",
   "reminderNext": "ክፍል {n} ይጠብቅዎታል",
@@ -66,6 +64,10 @@
   "lockedTitle": "ክፍል {n} ገና አልተከፈተም",
   "lockedBody": "ደረጃ በደረጃ በርቷል፤ ክፍሎች በቅደም ተከተል ይከፈታሉ።",
   "continueLessonN": "በክፍል {n} ይቀጥሉ",
-  "openWithoutSteps": "ደረጃ በደረጃን አጥፍተው ይክፈቱ",
-  "finishThisFirst": "ቀጣዩ ክፍል የሚከፈተው ይህን ሲጨርሱ ነው"
+  "finishThisFirst": "ቀጣዩ ክፍል የሚከፈተው ይህን ሲጨርሱ ነው",
+  "everyDay": "በየቀኑ",
+  "changeInSettings": "ከማስተካከያ ይቀይሩ",
+  "phoneStorage": "ስልክ",
+  "memoryCard": "ሚሞሪ ካርድ",
+  "freeSpace": "{gb} ጊባ ነጻ"
 }

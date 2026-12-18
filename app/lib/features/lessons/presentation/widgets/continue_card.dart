@@ -19,9 +19,10 @@ class ContinueCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // A finished lesson: offer the one after it instead, so one tap goes on.
+    // Finished, or waiting for its turn (step by step): offer the one to study instead.
     final finished = ref.watch(progressProvider.select((s) => s.completed.contains(this.lesson.id)));
-    final lesson = finished ? ref.watch(nextLessonProvider) ?? this.lesson : this.lesson;
+    final locked = ref.watch(lockedByProvider(this.lesson.id)) != null;
+    final lesson = finished || locked ? ref.watch(nextLessonProvider) ?? this.lesson : this.lesson;
     final upNext = lesson != this.lesson;
     final t = AppLocalizations.of(context);
     final p = AppPalette.of(context);

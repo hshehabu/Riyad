@@ -14,11 +14,15 @@ class SettingsRepositoryImpl implements SettingsRepository {
   static const _kStepByStep = 'settings.stepByStep.v1';
   static const _kReminderOn = 'settings.reminderOn.v1';
   static const _kReminderAt = 'settings.reminderAt.v1';
+  static const _kReminderDays = 'settings.reminderDays.v1';
   static const _kListView = 'settings.listView.v1';
 
   @override
   AppSettings load() {
     final language = _prefs.getString(_kLanguage);
+    final days = {
+      ...?_prefs.getStringList(_kReminderDays)?.map(int.tryParse).nonNulls,
+    }.intersection(AppSettings.everyDay);
     return AppSettings(
       theme: ThemePreference.values.asNameMap()[_prefs.getString(_kTheme)] ?? ThemePreference.system,
       languageCode: AppSettings.supportedLanguages.contains(language) ? language : null,
@@ -27,6 +31,7 @@ class SettingsRepositoryImpl implements SettingsRepository {
       stepByStep: _prefs.getBool(_kStepByStep) ?? false,
       reminderOn: _prefs.getBool(_kReminderOn) ?? false,
       reminderMinutes: _prefs.getInt(_kReminderAt) ?? AppSettings.defaultReminder,
+      reminderDays: days.isEmpty ? AppSettings.everyDay : days,
       listView: LessonListView.values.asNameMap()[_prefs.getString(_kListView)] ?? LessonListView.kutub,
     );
   }
@@ -40,6 +45,7 @@ class SettingsRepositoryImpl implements SettingsRepository {
     await _prefs.setBool(_kStepByStep, s.stepByStep);
     await _prefs.setBool(_kReminderOn, s.reminderOn);
     await _prefs.setInt(_kReminderAt, s.reminderMinutes);
+    await _prefs.setStringList(_kReminderDays, [for (final d in s.reminderDays) '$d']);
     await _prefs.setString(_kListView, s.listView.name);
   }
 }

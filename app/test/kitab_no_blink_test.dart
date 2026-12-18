@@ -118,7 +118,7 @@ void main() {
       for (var i = 0; i < 200 && drawn() == null; i++) {
         await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
         await tester.pump(const Duration(milliseconds: 16));
-        expect(find.byType(CircularProgressIndicator), findsNothing);
+        expect(find.byWidgetPredicate((w) => w is CircularProgressIndicator && w.value == null), findsNothing);
         final kitab = find.byType(KitabView);
         if (kitab.evaluate().isNotEmpty) expect(tester.widget<KitabView>(kitab).startPage, 90);
       }
@@ -133,8 +133,8 @@ void main() {
       for (final open in [true, false]) {
         await tester.tapAt(Offset(size.width / 4, size.height / 4));
         var last = page();
-        for (var i = 0; i < 30; i++) {
-          if (i == 3) systemBars(!open); // Android hides / shows them a moment later
+        for (var i = 0; i < 50; i++) {
+          if (i == 22) systemBars(!open); // Android hides / shows them a moment later
           await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 5)));
           await tester.pump(const Duration(milliseconds: 16));
           expect(identical(drawn(), image), isTrue, reason: 'redrawn: $size open=$open frame=$i');

@@ -29,7 +29,8 @@ class SettingsController extends Notifier<AppSettings> {
 
   void setStepByStep(bool on) => _update(state.copyWith(stepByStep: on));
 
-  void setReminder({bool? on, int? minutes}) => _update(state.copyWith(reminderOn: on, reminderMinutes: minutes));
+  void setReminder({bool? on, int? minutes, Set<int>? days}) =>
+      _update(state.copyWith(reminderOn: on, reminderMinutes: minutes, reminderDays: days));
 
   void _update(AppSettings next) {
     state = next;

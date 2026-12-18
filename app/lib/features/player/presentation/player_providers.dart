@@ -38,6 +38,11 @@ class PlayerController extends Notifier<NowPlaying> {
 
   DateTime _lastSaving = DateTime.fromMillisecondsSinceEpoch(0);
 
+  bool _playing = false;
+
+  /// A lesson is being loaded.
+  bool _opening = false;
+
   AudioPlayerRepository get _audio => ref.read(audioPlayerRepositoryProvider);
 
   @override
@@ -51,10 +56,21 @@ class PlayerController extends Notifier<NowPlaying> {
         if (audio.playing && DateTime.now().difference(_lastSaving) >= AudioConfig.retrySaving) _saveAudio();
       }),
       audio.stateStream.listen((s) {
+        final playing = s.playing && s.phase != PlaybackPhase.completed;
+        if (playing != _playing) {
+          _playing = playing;
+          if (!s.playing) _setStarts(false);
+          playing ? _saveAudio(started: true) : ref.read(downloadsProvider.notifier).stopSavingWhileListening();
+        }
         if (!s.playing || s.phase == PlaybackPhase.completed) _save(audio.position);
         if (s.phase == PlaybackPhase.completed && s.playing) _onEnd();
       }),
     ];
+    // Step by step turned on in the middle of a lesson that now has to wait.
+    ref.listen(settingsProvider.select((s) => s.stepByStep), (_, on) {
+      final lesson = state.lesson;
+      if (on && lesson != null && ref.read(lockedByProvider(lesson.id)) != null) close();
+    });
     ref.onDispose(() {
       for (final s in subs) {
         s.cancel();
@@ -70,12 +86,12 @@ class PlayerController extends Notifier<NowPlaying> {
     ref.read(progressProvider.notifier).record(lesson.id, position, _audio.duration ?? lesson.duration);
   }
 
-  /// Keep what is being listened to on the phone (see [DownloadsController.saveWhileListening]).
-  void _saveAudio() {
+  /// Saving goes with the audio: on while it plays, wherever the student is in the app.
+  void _saveAudio({bool started = false}) {
     final lesson = state.lesson;
     if (lesson == null || state.failed) return;
     _lastSaving = DateTime.now();
-    ref.read(downloadsProvider.notifier).saveWhileListening(lesson);
+    ref.read(downloadsProvider.notifier).saveWhileListening(lesson, started: started);
   }
 
   /// The lesson played to its end.
@@ -101,7 +117,8 @@ class PlayerController extends Notifier<NowPlaying> {
     ref.read(progressProvider.notifier).opened(lesson.id);
     if (state.lesson == lesson && !state.failed) return;
     _save(_audio.position); // remember the previous lesson's position first
-    state = NowPlaying(lesson: lesson);
+    state = NowPlaying(lesson: lesson, starts: autoplay);
+    _opening = true;
 
     // Right after start-up the list of downloaded files may still be loading;
     // wait for it, or a downloaded lesson would be streamed.
@@ -116,9 +133,15 @@ class PlayerController extends Notifier<NowPlaying> {
     try {
       await _audio.load(track, start: start);
       if (state.lesson != lesson) return;
-      _saveAudio(); // only now: the player's place comes first
-      if (autoplay) unawaited(_audio.play());
+      _opening = false;
+      // Only now: the player's place comes first.
+      if (state.starts || _audio.playing) _saveAudio(started: true);
+      if (state.starts) {
+        unawaited(_audio.play());
+        state = NowPlaying(lesson: lesson);
+      }
     } on AudioLoadFailed {
+      if (state.lesson == lesson) _opening = false;
       // The audio may have moved since the app was started: be ready for "try again".
       if (localPath == null) unawaited(ref.read(audioHostsProvider).refresh());
       if (state.lesson == lesson) state = NowPlaying(lesson: lesson, failed: true);
@@ -132,7 +155,23 @@ class PlayerController extends Notifier<NowPlaying> {
     await open(lesson);
   }
 
-  Future<void> togglePlay() => _audio.playing ? _audio.pause() : _audio.play();
+  /// Stop and put the player away. The place in the lesson is kept.
+  Future<void> close() async {
+    _save(_audio.position);
+    ref.read(downloadsProvider.notifier).stopSavingWhileListening();
+    state = const NowPlaying();
+    await _audio.stop();
+  }
+
+  void _setStarts(bool starts) {
+    if (_opening && starts != state.starts) state = NowPlaying(lesson: state.lesson, starts: starts);
+  }
+
+  Future<void> togglePlay() async {
+    if (_opening) _setStarts(!state.starts);
+    if (_audio.playing) return _audio.pause();
+    if (!_opening) await _audio.play();
+  }
 
   Future<void> seekBy(Duration delta) => _audio.seek(
     ref.read(seekTargetProvider)(_audio.position, delta, _audio.duration ?? state.lesson?.duration ?? Duration.zero),

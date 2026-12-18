@@ -20,20 +20,18 @@ void main() {
   const steps = StepByStep();
   const next = NextLesson();
 
-  test('step by step: the first is open, the rest wait for the one before', () {
-    const fresh = ListeningProgress();
-    expect(steps.blocker(all, at(1), fresh), isNull);
-    expect(steps.blocker(all, at(2), fresh), at(1));
-    final one = ListeningProgress(completed: {1});
-    expect(steps.blocker(all, at(2), one), isNull);
-    expect(steps.blocker(all, at(3), one), at(2));
+  test('step by step: strictly in order, whatever was opened before', () {
+    expect(steps.waiting(all, {}), {2: at(1), 3: at(1), 4: at(1)});
+    expect(steps.waiting(all, {1}), {3: at(2), 4: at(2)});
+    // 3 was finished out of order: it waits like the others, and then counts.
+    expect(steps.waiting(all, {1, 3}), {3: at(2), 4: at(2)});
+    expect(steps.waiting(all, {1, 2, 3}), isEmpty);
   });
 
-  test('step by step never closes what was finished, started or last opened', () {
-    final progress = ListeningProgress(completed: {4}, positions: {3: const Duration(minutes: 5)}, lastLesson: 2);
-    expect(steps.blocker(all, at(2), progress), isNull);
-    expect(steps.blocker(all, at(3), progress), isNull);
-    expect(steps.blocker(all, at(4), progress), isNull);
+  test('step by step: the lesson to study is the first one not finished', () {
+    expect(next(all, ListeningProgress(lastLesson: 3, completed: {1}), inOrder: true), at(2));
+    expect(next(all, ListeningProgress(lastLesson: 1, completed: {1, 3}), inOrder: true), at(2));
+    expect(next(all, ListeningProgress(lastLesson: 2, completed: {1, 2, 3}), inOrder: true), at(4));
   });
 
   test('the lesson to study: the one in hand, then the one after, then the first unheard', () {

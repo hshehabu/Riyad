@@ -82,7 +82,11 @@ void main() {
 
   /// A fresh start of the app on the same files.
   DownloadsRepositoryImpl startApp() {
-    final r = DownloadsRepositoryImpl(urisFor: (f) => [host.uri(f)], directory: dir);
+    final r = DownloadsRepositoryImpl(
+      urisFor: (f) => [host.uri(f)],
+      homes: () async => [dir],
+      lessons: () async => [lesson],
+    );
     open.add(r);
     return repo = r;
   }
@@ -104,7 +108,8 @@ void main() {
   });
 
   /// What the player does: ask for everything from [from] on, and stop after [take] bytes.
-  Future<Uint8List> listen({int from = 0, int? take}) async {
+  Future<Uint8List> listen({int from = 0, int? take, bool playing = true}) async {
+    if (playing) repo.playing(lesson);
     final request = await client.getUrl(await repo.listenUri(lesson));
     if (from > 0) request.headers.set('range', 'bytes=$from-');
     final response = await request.close();
@@ -136,12 +141,12 @@ void main() {
 
   test('hearing a whole lesson saves it: nothing is fetched twice, then nothing at all', () async {
     expect(await listen(), audio);
-    expect((await repo.download(lesson, onProgress: (_) {}).done), endsWith('007.mp4')); // the last step
+    expect((await repo.download(lesson, onProgress: (_) {}).done), endsWith(lesson.savedAs)); // the last step
     expect(host.sent, size);
     final saved = await repo.downloaded();
     expect(saved.keys, [7]);
     expect(File(saved[7]!).readAsBytesSync(), audio);
-    expect(dir.listSync(), hasLength(1));
+    expect(dir.listSync(recursive: true).whereType<File>(), hasLength(1));
 
     host.down = true;
     expect(await listen(from: 1000000), audio.sublist(1000000));
@@ -161,7 +166,7 @@ void main() {
     expect(host.sent, before);
 
     host.down = false;
-    expect(await repo.download(lesson, onProgress: (_) {}).done, endsWith('007.mp4'));
+    expect(await repo.download(lesson, onProgress: (_) {}).done, endsWith(lesson.savedAs));
     expect(File((await repo.downloaded())[7]!).readAsBytesSync(), audio);
     expect(host.sent - before, size - had); // only the rest
   });
@@ -194,6 +199,35 @@ void main() {
     expect(await listen(), audio);
   });
 
+  test('paused, only a small reserve is fetched, however much the player takes; then it goes on', () async {
+    host.pace = const Duration(milliseconds: 1);
+    // The host goes on counting after the connection is closed: what is saved tells.
+    Future<int> saved() async => (await repo.partials()).values.single;
+    Future<int> settled() async {
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+      final now = await saved();
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      expect(await saved(), now);
+      return now;
+    }
+
+    final heard = listen(playing: false); // opened, not started
+    expect(await settled(), inInclusiveRange(1000000, 1600000));
+
+    repo.playing(lesson);
+    final task = repo.download(lesson, onProgress: (_) {});
+    while (await saved() < 1900000) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+    repo.playing(null);
+    task.cancel(keepPartial: true);
+    await expectLater(task.done, throwsA(isA<DownloadCancelled>()));
+    expect(await settled(), lessThan(2800000));
+
+    repo.playing(lesson);
+    expect(await heard, audio); // the same reading, without a break
+  });
+
   test('cancelling a download does not stop the listening', () async {
     host.pace = const Duration(milliseconds: 1);
     final task = repo.download(lesson, onProgress: (_) {});
@@ -210,7 +244,7 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 100));
     task.cancel();
     await expectLater(task.done, throwsA(isA<DownloadCancelled>()));
-    expect(dir.listSync(), isEmpty);
+    expect(dir.listSync(recursive: true).whereType<File>(), isEmpty);
   });
 
   test('an unfinished download of the version before goes on', () async {
@@ -219,5 +253,46 @@ void main() {
     await repo.download(lesson, onProgress: (_) {}).done;
     expect(File('${dir.path}/007.mp4').readAsBytesSync(), audio);
     expect(host.sent, size - 2000000);
+  });
+
+  test('lessons in both folders are found; the hidden one empties itself at the next start', () async {
+    final seen = Directory('${dir.path}/seen')..createSync(), hidden = Directory('${dir.path}/hidden')..createSync();
+    DownloadsRepositoryImpl start() {
+      final r = DownloadsRepositoryImpl(
+        urisFor: (f) => [host.uri(f)],
+        homes: () async => [seen, hidden],
+        lessons: () async => [lesson],
+      );
+      open.add(r);
+      return r;
+    }
+
+    final old = File('${hidden.path}/${lesson.localName}')..writeAsBytesSync(audio);
+    expect((await start().downloaded()).values.single, endsWith('hidden/${lesson.localName}'));
+
+    final copy = File('${seen.path}/${lesson.savedAs}');
+    copy.parent.createSync(recursive: true);
+    copy.writeAsBytesSync(audio); // what _gather leaves
+    expect((await start().downloaded()).values.single, endsWith('seen/${lesson.savedAs}'));
+    expect(old.existsSync(), isFalse);
+
+    await start().delete('${seen.path}/${lesson.savedAs}'.replaceAll(r'\', '/'));
+    expect(await start().downloaded(), isEmpty);
+  });
+
+  test('what the player reads ahead is told too, also the last of it', () async {
+    final told = <double>[];
+    String? path;
+    final sub = repo.changes.listen((c) {
+      told.add(c.progress);
+      path = c.path;
+    });
+    await listen();
+    await repo.download(lesson, onProgress: (_) {}).done; // Windows renames only after the reading
+    await Future<void>.delayed(Duration.zero);
+    await sub.cancel();
+    expect(told.first, lessThan(0.5));
+    expect(told.last, 1);
+    expect(path, endsWith(lesson.savedAs));
   });
 }

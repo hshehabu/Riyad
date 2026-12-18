@@ -93,7 +93,7 @@ class _KitabReaderPageState extends ConsumerState<KitabReaderPage> {
               documentRef: scans,
               builder: (context, document) => document == null
                   ? const SizedBox.shrink()
-                  : PagePreview(document: document, target: _target, height: landscape ? 150 : 210),
+                  : PageScrub(document: document, target: _target, fitWidth: landscape),
             ),
           ),
         ],
@@ -104,7 +104,7 @@ class _KitabReaderPageState extends ConsumerState<KitabReaderPage> {
           page: _page,
           target: _target,
           count: document?.pages.length ?? widget.page,
-          onGo: (page) => _view.currentState?.goTo(page),
+          onGo: (page) => _view.currentState?.goTo(page, jump: true),
         ),
       ),
     );

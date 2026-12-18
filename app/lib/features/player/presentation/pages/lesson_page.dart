@@ -5,7 +5,6 @@ import '../../../../core/widgets/soft_back_button.dart';
 import '../../../../core/config/app_config.dart';
 import '../../../../core/theme/app_palette.dart';
 import '../../../../l10n/gen/app_localizations.dart';
-import '../../../downloads/presentation/downloads_providers.dart';
 import '../../../downloads/presentation/widgets/download_button.dart';
 import '../../../lessons/presentation/providers/lessons_providers.dart';
 import '../player_providers.dart';
@@ -15,7 +14,7 @@ import '../widgets/kitab_view.dart';
 import '../widgets/player_panel.dart';
 import 'kitab_reader_page.dart';
 import '../../../study/presentation/study_providers.dart';
-import '../../../settings/presentation/settings_providers.dart';
+import '../../../settings/presentation/pages/settings_page.dart';
 
 /// The kitab, opened at the lesson's start page, with the player underneath.
 /// Follows the player: skipping to another lesson re-opens the kitab at its page.
@@ -26,8 +25,8 @@ class LessonPage extends ConsumerStatefulWidget {
   final int lessonNumber;
 
   static Future<void> open(BuildContext context, int lessonNumber) {
-    // Step by step: a lesson that is not open yet offers the one the student is at,
-    // or to turn step by step off and open it all the same.
+    // Step by step: a lesson that is not open yet offers the one the student is at, or the
+    // settings, where step by step is turned off.
     final container = ProviderScope.containerOf(context, listen: false);
     final at = container.read(lockedByProvider(lessonNumber));
     if (at != null) {
@@ -36,10 +35,7 @@ class LessonPage extends ConsumerStatefulWidget {
         lesson: container.read(lessonsProvider).requireValue.firstWhere((l) => l.id == lessonNumber),
         at: at,
         goOn: () => context.mounted ? open(context, at.id) : null,
-        openAnyway: () {
-          container.read(settingsProvider.notifier).setStepByStep(false);
-          if (context.mounted) open(context, lessonNumber);
-        },
+        settings: () => context.mounted ? SettingsPage.open(context, showSteps: true) : null,
       );
     }
     // Otherwise the route restores focus to the search field on the way back,
@@ -60,9 +56,6 @@ class _LessonPageState extends ConsumerState<LessonPage> {
   /// The page in view, where the full kitab opens, and the lesson it belongs to.
   int? _page, _pageOf;
 
-  /// Kept to say "left" when the page closes, when [ref] can no longer be used.
-  late final _onScreen = ref.read(lessonOnScreenProvider.notifier);
-
   @override
   void initState() {
     super.initState();
@@ -74,19 +67,12 @@ class _LessonPageState extends ConsumerState<LessonPage> {
   }
 
   @override
-  void dispose() {
-    final shown = _pageOf ?? widget.lessonNumber;
-    Future.microtask(() => _onScreen.hide(shown)); // not while the tree is being torn down
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     final p = AppPalette.of(context);
     final playing = ref.watch(playerProvider.select((s) => s.lesson));
     if (playing?.number == widget.lessonNumber) _arrived = true;
-    final lesson = _arrived ? playing : ref.watch(lessonByNumberProvider(widget.lessonNumber));
+    final lesson = (_arrived ? playing : null) ?? ref.watch(lessonByNumberProvider(widget.lessonNumber));
     final subtitle = lesson == null
         ? ''
         : lesson.isIntroduction
@@ -97,8 +83,6 @@ class _LessonPageState extends ConsumerState<LessonPage> {
     if (lesson.number != _pageOf) {
       _pageOf = lesson.number;
       _page = null; // another lesson: its own start page
-      final shown = _pageOf!;
-      WidgetsBinding.instance.addPostFrameCallback((_) => _onScreen.show(shown));
     }
 
     Widget title(bool landscape) => landscape
