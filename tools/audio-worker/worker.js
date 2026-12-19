@@ -30,10 +30,19 @@ export default {
     }
 
     const wantsRange = request.headers.has('range');
-    const object =
-      request.method === 'HEAD'
-        ? await env.AUDIO.head(key)
-        : await env.AUDIO.get(key, { range: request.headers, onlyIf: request.headers });
+    let object;
+    try {
+      object =
+        request.method === 'HEAD'
+          ? await env.AUDIO.head(key)
+          : await env.AUDIO.get(key, { range: request.headers, onlyIf: request.headers });
+    } catch (error) {
+      // R2 throws when the piece asked for lies past the end of the file.
+      const file = wantsRange ? await env.AUDIO.head(key) : null;
+      const from = Number(/^bytes=(\d+)-/.exec(request.headers.get('range') ?? '')?.[1] ?? -1);
+      if (file === null || from < file.size) throw error;
+      return new Response(null, { status: 416, headers: { ...CORS, 'content-range': `bytes */${file.size}` } });
+    }
     if (object === null) return new Response('Not found', { status: 404, headers: CORS });
 
     const headers = new Headers(CORS);
@@ -53,7 +62,7 @@ export default {
       const r = object.range;
       let start;
       let end;
-      if ('suffix' in r) {
+      if (r.suffix !== undefined) { // R2 always has the key, usually empty
         start = Math.max(0, size - r.suffix);
         end = size - 1;
       } else {
