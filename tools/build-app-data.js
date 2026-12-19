@@ -4,6 +4,7 @@
 //   node tools/build-app-data.js
 //
 // Sources: data/lesson_hadith.json (durations), data/start_pages.json + data/verified_pages.json (pages),
+// data/lesson_starts.json (where each lesson begins and its babs, heard; wins over the older files),
 // data/lesson_babs.json + data/bab_pages.txt (chapter numbers/names), data/kutub.txt (the books
 // grouping the chapters), and the encoded files in
 // <media>/out/lessons (real byte sizes, when present).
@@ -17,6 +18,7 @@ const read = (p, d) => { try { return JSON.parse(fs.readFileSync(path.join(ROOT,
 const lessons = read('data/lesson_hadith.json', []);
 const auto = read('data/start_pages.json', {});
 const verified = read('data/verified_pages.json', {});
+const starts = read('data/lesson_starts.json', {});
 const babsOf = read('data/lesson_babs.json', {});
 const babNames = {}, babPage = [];
 for (const line of fs.readFileSync(path.join(ROOT, 'data/bab_pages.txt'), 'utf8').split('\n')) {
@@ -32,13 +34,16 @@ const out = lessons.map((l) => {
   const file = `${String(l.lesson).padStart(3, '0')}.mp4`;
   let bytes = null;
   try { bytes = fs.statSync(path.join(MEDIA, 'out', 'lessons', file)).size; } catch {}
-  const page = verified[l.lesson] ?? auto[l.lesson] ?? null;
+  const heard = starts[l.lesson]?.sure ? starts[l.lesson] : null;
+  const page = heard?.page ?? verified[l.lesson] ?? auto[l.lesson] ?? null;
   let babs = babsOf[l.lesson] || [];
   if (!babs.length && page) { const b = babAtPage(page); if (b) babs = [b]; }
   // A caption sometimes also names an earlier bab the Sheikh refers back to (e.g. lesson 201:
   // [130,138,140] on page 268, which is bab 138). The book only moves forward, so drop those.
   const forward = babs.filter((b) => b >= prevFirstBab);
   if (forward.length) babs = forward;
+  if (heard?.babs?.length) babs = heard.babs;
+  else if (heard?.bab) babs = [heard.bab, ...babs.filter((b) => b > heard.bab)]; // where the next one begins is not known
   if (babs.length) prevFirstBab = babs[0];
   return {
     n: l.lesson,
@@ -46,9 +51,11 @@ const out = lessons.map((l) => {
     dur: l.dur,
     bytes: bytes ?? Math.round(l.dur * OPUS_BYTES_PER_SEC),
     page,
-    pageVerified: Boolean(verified[l.lesson]),
+    pageVerified: Boolean(heard || verified[l.lesson]),
     babs,
     bab: babs.length ? babNames[babs[0]] : null, // short Arabic chapter name for the first bab
+    ...(babs.length > 1 && { more: babs.slice(1).map((b) => babNames[b]) }), // the others it goes into
+    ...(heard?.line && { line: heard.line }), // the printed line where the Sheikh begins
   };
 });
 

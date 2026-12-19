@@ -157,8 +157,8 @@ class KitabViewState extends State<KitabView> {
   }
 }
 
-/// A small green arrow in the margin: the Sheikh begins on this line. Always on the right,
-/// where an Arabic line starts.
+/// The Sheikh begins on this line: it is softly tinted, as with a highlighter, and an arrow
+/// stands in the margin. Always on the right, where an Arabic line starts.
 class _StartMark extends CustomPainter {
   const _StartMark(this.top, this.bottom);
 
@@ -166,14 +166,25 @@ class _StartMark extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final y = size.height * (top + bottom) / 2, w = size.width * .022, x = size.width * .97;
+    const green = Color(0xFF12A268);
+    final y = size.height * (top + bottom) / 2, w = size.width * .034, x = size.width * .99;
+    canvas.drawRRect(
+      RRect.fromLTRBR(
+        size.width * .04,
+        size.height * top,
+        size.width * .95,
+        size.height * bottom,
+        Radius.circular(size.width * .01),
+      ),
+      Paint()..color = green.withValues(alpha: .2),
+    );
     canvas.drawPath(
       Path()
-        ..moveTo(x, y - w * .8)
+        ..moveTo(x, y - w * .75)
         ..lineTo(x - w, y)
-        ..lineTo(x, y + w * .8)
+        ..lineTo(x, y + w * .75)
         ..close(),
-      Paint()..color = const Color(0xFF0E8F5B),
+      Paint()..color = green,
     );
   }
 

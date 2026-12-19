@@ -5,7 +5,7 @@ import '../../../../l10n/gen/app_localizations.dart';
 import '../../../settings/domain/entities/app_settings.dart';
 import '../../../settings/presentation/settings_providers.dart';
 
-/// Audio | Kitab: how the lessons of the list open.
+/// Kitab | Audio: how the lessons of the list open.
 class ModeSwitch extends ConsumerWidget {
   const ModeSwitch({super.key});
 
@@ -21,14 +21,14 @@ class ModeSwitch extends ConsumerWidget {
       ),
       segments: [
         ButtonSegment(
-          value: StudyMode.audio,
-          icon: const Icon(Icons.headphones_rounded, size: 16),
-          label: Text(t.modeAudio),
-        ),
-        ButtonSegment(
           value: StudyMode.kitab,
           icon: const Icon(Icons.auto_stories_outlined, size: 16),
           label: Text(t.modeKitab),
+        ),
+        ButtonSegment(
+          value: StudyMode.audio,
+          icon: const Icon(Icons.headphones_rounded, size: 16),
+          label: Text(t.modeAudio),
         ),
       ],
       selected: {ref.watch(settingsProvider.select((s) => s.mode))},

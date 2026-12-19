@@ -21,7 +21,7 @@ def paragraphs():
         at = int(e['page'])
         for i, para in enumerate(x for x in e['text'].split('\n') if not re.match(r'\s*\([٠-٩]+\)\s', x)):
             parts = re.split(r'⦗([٠-٩0-9]+)⦘', para)
-            title = bool(re.match(r'[٠-٩]+ - باب|كتاب', parts[0])) or (i == 1 and not re.match(r'(قَ?ا|وعن|عن)', parts[0]) and out.get(at, [(0, False, '')])[-1][1])
+            title = bool(re.match(r'\[?[٠-٩]+ ?- ?باب|\[?كتاب', parts[0])) or (i == 1 and not re.match(r'[٠-٩]|(قال|وعن|عن)', re.sub('[\u064b-\u0652]', '', parts[0])) and out.get(at, [(0, False, '')])[-1][1])
             out.setdefault(at, []).append((True, title, parts[0]))
             for n, t in zip(parts[1::2], parts[2::2]):
                 at = int(n); out.setdefault(at, []).append((False, False, t))

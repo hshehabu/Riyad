@@ -87,7 +87,7 @@ class PlayerPanel extends ConsumerWidget {
                       )
                     : Column(
                         children: [
-                          SeekBar(lesson: lesson),
+                          SeekBar(lesson: lesson, wide: true),
                           // Equal shares, so the row fits the narrowest phones too.
                           Row(
                             children: [
@@ -267,9 +267,12 @@ class SpeedButton extends StatelessWidget {
 
 /// The place in [lesson]. It may not be loaded yet: then it shows where it will go on.
 class SeekBar extends ConsumerStatefulWidget {
-  const SeekBar({super.key, required this.lesson});
+  const SeekBar({super.key, required this.lesson, this.wide = false});
 
   final Lesson lesson;
+
+  /// The line takes the whole width and the times stand under its ends.
+  final bool wide;
 
   @override
   ConsumerState<SeekBar> createState() => _SeekBarState();
@@ -291,27 +294,37 @@ class _SeekBarState extends ConsumerState<SeekBar> {
     final pos = (_dragging ?? position.inSeconds.toDouble()).clamp(0.0, max);
     final style = TextStyle(fontSize: 12, color: p.muted, fontFeatures: const [FontFeature.tabularFigures()]);
 
+    final now = Text(formatDuration(Duration(seconds: pos.round())), style: style);
+    final end = Text(formatDuration(total), style: style, textAlign: TextAlign.end);
+    final slider = Slider(
+      value: pos,
+      max: max,
+      padding: widget.wide ? const EdgeInsets.symmetric(horizontal: 12) : null,
+      onChanged: (v) => setState(() => _dragging = v),
+      onChangeEnd: (v) {
+        ref.read(playerProvider.notifier).seekLesson(lesson, Duration(seconds: v.round()));
+        setState(() => _dragging = null);
+      },
+    );
+
+    if (widget.wide) {
+      // No higher than the line with the times beside it was.
+      return SizedBox(
+        height: 46,
+        child: Stack(
+          children: [
+            Positioned(left: 12, bottom: 0, child: now),
+            Positioned(right: 12, bottom: 0, child: end),
+            Positioned(left: 0, right: 0, top: 0, height: 36, child: slider),
+          ],
+        ),
+      );
+    }
     return Row(
       children: [
-        SizedBox(
-          width: 52,
-          child: Text(formatDuration(Duration(seconds: pos.round())), style: style),
-        ),
-        Expanded(
-          child: Slider(
-            value: pos,
-            max: max,
-            onChanged: (v) => setState(() => _dragging = v),
-            onChangeEnd: (v) {
-              ref.read(playerProvider.notifier).seekLesson(lesson, Duration(seconds: v.round()));
-              setState(() => _dragging = null);
-            },
-          ),
-        ),
-        SizedBox(
-          width: 52,
-          child: Text(formatDuration(total), style: style, textAlign: TextAlign.end),
-        ),
+        SizedBox(width: 52, child: now),
+        Expanded(child: slider),
+        SizedBox(width: 52, child: end),
       ],
     );
   }
