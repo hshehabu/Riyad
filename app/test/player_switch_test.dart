@@ -138,10 +138,15 @@ void main() {
     await settle();
     await audio.seek(const Duration(minutes: 20));
     await settle();
+    final cutOffs = <int>[];
+    audio.cutOffStream.listen((at) => cutOffs.add(at.inMinutes));
     engine.broken.add('phone');
     engine.player.send(ProcessingStateMessage.idle, Duration.zero, error: 0);
     await settle();
     expect(engine.loads, hasLength(1)); // it waits for the student
+    expect(audio.playing, isFalse); // and does not look as if it plays
+    expect(cutOffs, [20]);
+    expect(audio.position.inMinutes, 20);
 
     unawaited(audio.play()); // still no connection
     await settle();

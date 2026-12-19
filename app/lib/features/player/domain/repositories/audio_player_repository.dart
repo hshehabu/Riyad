@@ -6,6 +6,10 @@ abstract interface class AudioPlayerRepository {
   Stream<PlaybackState> get stateStream;
   Stream<double> get speedStream;
 
+  /// Playback stopped in the middle, at this place: the connection was lost and the rest
+  /// is not saved.
+  Stream<Duration> get cutOffStream;
+
   Duration get position;
   Duration? get duration;
   bool get playing;

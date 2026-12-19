@@ -55,6 +55,7 @@ class _Prefs extends Fake implements SharedPreferencesWithCache {
 class _Audio extends Fake implements AudioPlayerRepository {
   final states = StreamController<PlaybackState>.broadcast(sync: true);
   final log = <String>[];
+  final starts = <Duration>[];
 
   /// Loading waits for it.
   Completer<void>? gate;
@@ -64,6 +65,9 @@ class _Audio extends Fake implements AudioPlayerRepository {
   Stream<Duration> get positionStream => const Stream.empty();
   @override
   Stream<PlaybackState> get stateStream => states.stream;
+  final cutOffs = StreamController<Duration>.broadcast(sync: true);
+  @override
+  Stream<Duration> get cutOffStream => cutOffs.stream;
   @override
   Duration get position => const Duration(minutes: 40);
   @override
@@ -72,6 +76,7 @@ class _Audio extends Fake implements AudioPlayerRepository {
   Future<void> load(AudioTrack track, {Duration start = Duration.zero}) async {
     await gate?.future;
     log.add('load ${track.id}');
+    starts.add(start);
   }
 
   @override
@@ -170,6 +175,26 @@ void main() {
       expect(audio.playing, isFalse);
       await player.togglePlay();
       expect(audio.playing, isTrue);
+    });
+
+    test('cut off in the middle: it says so, and play tries again at that place', () async {
+      final (c, audio) = await playing(LessonRepeat.off, first);
+      final player = c.read(playerProvider.notifier);
+      audio
+        ..playing = false
+        ..cutOffs.add(const Duration(minutes: 20));
+      expect(c.read(playerProvider).failed, isTrue);
+      expect(c.read(playerProvider).lesson, first);
+      await player.togglePlay();
+      expect(c.read(playerProvider).failed, isFalse);
+      expect(audio.starts.last, const Duration(minutes: 20));
+      expect(audio.playing, isTrue);
+
+      // A place chosen while there is no connection counts too.
+      audio.cutOffs.add(const Duration(minutes: 20));
+      await player.seekTo(const Duration(minutes: 5));
+      await player.retry();
+      expect(audio.starts.last, const Duration(minutes: 5));
     });
 
     test('off: it stops', () async {

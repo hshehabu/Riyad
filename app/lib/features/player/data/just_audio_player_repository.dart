@@ -12,7 +12,10 @@ class JustAudioPlayerRepository implements AudioPlayerRepository {
     _notification?.follow(_player);
     _subs = [
       _player.errorStream.listen((_) {
-        if (!_loading) _stopped = true;
+        if (_loading || _stopped || _track == null) return;
+        _stopped = true;
+        _player.pause(); // the engine stopped, but the buttons would still say it plays
+        _cutOff.add(_lastPosition);
       }),
       _player.positionStream.listen((at) {
         if (_player.processingState != ja.ProcessingState.idle) _lastPosition = at;
@@ -25,6 +28,8 @@ class JustAudioPlayerRepository implements AudioPlayerRepository {
   /// Null in tests.
   final LessonNotification? _notification;
   late final List<StreamSubscription<Object?>> _subs;
+
+  final _cutOff = StreamController<Duration>.broadcast();
 
   AudioTrack? _track;
 
@@ -42,6 +47,9 @@ class JustAudioPlayerRepository implements AudioPlayerRepository {
   Stream<double> get speedStream => _player.speedStream;
 
   @override
+  Stream<Duration> get cutOffStream => _cutOff.stream;
+
+  @override
   Stream<PlaybackState> get stateStream => _player.playerStateStream.map(
     (s) => PlaybackState(
       playing: s.playing,
@@ -55,7 +63,7 @@ class JustAudioPlayerRepository implements AudioPlayerRepository {
   );
 
   @override
-  Duration get position => _player.position;
+  Duration get position => _stopped ? _lastPosition : _player.position;
 
   @override
   Duration? get duration => _player.duration;
@@ -123,6 +131,7 @@ class JustAudioPlayerRepository implements AudioPlayerRepository {
     for (final s in _subs) {
       await s.cancel();
     }
+    await _cutOff.close();
     await _player.dispose();
   }
 }

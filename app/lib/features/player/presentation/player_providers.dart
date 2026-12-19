@@ -69,6 +69,11 @@ class PlayerController extends Notifier<NowPlaying> implements RemoteControls {
         if (!s.playing || s.phase == PlaybackPhase.completed) _save(audio.position);
         if (s.phase == PlaybackPhase.completed && s.playing) _onEnd();
       }),
+      audio.cutOffStream.listen((at) {
+        if (state.lesson == null || _opening) return;
+        _save(at);
+        state = NowPlaying(lesson: state.lesson, failed: true);
+      }),
     ];
     // Step by step turned on in the middle of a lesson that now has to wait.
     ref.listen(settingsProvider.select((s) => s.stepByStep), (_, on) {
@@ -176,18 +181,22 @@ class PlayerController extends Notifier<NowPlaying> implements RemoteControls {
 
   @override
   Future<void> togglePlay() async {
+    if (state.failed) return retry();
     if (_opening) _setStarts(!state.starts);
     if (_audio.playing) return _audio.pause();
     if (!_opening) await _audio.play();
   }
 
   @override
-  Future<void> seekBy(Duration delta) => _audio.seek(
+  Future<void> seekBy(Duration delta) => seekTo(
     ref.read(seekTargetProvider)(_audio.position, delta, _audio.duration ?? state.lesson?.duration ?? Duration.zero),
   );
 
   @override
-  Future<void> seekTo(Duration to) => _audio.seek(to);
+  Future<void> seekTo(Duration to) async {
+    if (state.failed) _save(to); // "try again" starts there
+    await _audio.seek(to);
+  }
 
   /// Moves the place in [lesson], which may not be playing yet: then it starts there later.
   Future<void> seekLesson(Lesson lesson, Duration to) async {
