@@ -45,11 +45,18 @@ class BulkDownloadLine extends ConsumerWidget {
               children: [
                 Icon(Icons.arrow_circle_down_outlined, size: 20, color: p.primary),
                 const SizedBox(width: 8),
-                Text(
-                  t.downloadAll,
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: p.primary),
+                Flexible(
+                  child: _Fitted(
+                    Text.rich(
+                      TextSpan(
+                        text: t.downloadAll,
+                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: p.primary),
+                        children: [TextSpan(text: ' · ${t.megabytes(_mb(v.size))}', style: muted)],
+                      ),
+                      maxLines: 1,
+                    ),
+                  ),
                 ),
-                Text(' · ${t.megabytes(_mb(v.size))}', style: muted),
                 const SizedBox(width: 8),
               ],
             ),
@@ -68,14 +75,14 @@ class BulkDownloadLine extends ConsumerWidget {
           Icon(Icons.arrow_circle_down_outlined, size: 20, color: p.primary),
           const SizedBox(width: 8),
           Expanded(
-            child: Text.rich(
-              TextSpan(
-                text: isPaused ? t.downloadPaused : t.downloading,
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: p.primary),
-                children: [TextSpan(text: ' · ${t.downloadSize(_mb(v.got), _mb(v.size))}', style: muted)],
+            child: _Fitted(
+              Text(
+                t.downloadSize(_mb(v.got), _mb(v.size)),
+                semanticsLabel:
+                    '${isPaused ? t.downloadPaused : t.downloading} · ${t.downloadSize(_mb(v.got), _mb(v.size))}',
+                maxLines: 1,
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: isPaused ? p.muted : p.primary),
               ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
             ),
           ),
           _Action(
@@ -138,6 +145,18 @@ Widget _cancel(BuildContext context, BulkDownloadsController ctrl, List<Lesson> 
   label: MaterialLocalizations.of(context).cancelButtonLabel,
   onTap: () => ctrl.cancel(lessons),
 );
+
+/// Numbers must be read whole: on a narrow phone or with large letters they get a little
+/// smaller instead of losing their end.
+class _Fitted extends StatelessWidget {
+  const _Fitted(this.child);
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) =>
+      FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: child);
+}
 
 class _Action extends StatelessWidget {
   const _Action({required this.icon, required this.label, required this.onTap, this.ring});
