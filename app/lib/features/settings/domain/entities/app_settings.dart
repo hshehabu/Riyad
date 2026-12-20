@@ -12,7 +12,7 @@ enum StudyMode { audio, kitab }
 class AppSettings {
   const AppSettings({
     this.theme = ThemePreference.system,
-    this.languageCode,
+    this.languageCode = defaultLanguage,
     this.speed = 1.0,
     this.repeat = LessonRepeat.off,
     this.stepByStep = false,
@@ -24,8 +24,10 @@ class AppSettings {
 
   final ThemePreference theme;
 
-  /// 'am' | 'ar' | 'en'; null follows the phone's language.
-  final String? languageCode;
+  /// 'am' | 'ar' | 'en'. Amharic, the language of the dars, until another is chosen:
+  /// most phones in Ethiopia are set to English, so the phone's language says little.
+  final String languageCode;
+  static const defaultLanguage = 'am';
 
   /// Playback speed, kept across lessons and launches.
   final double speed;
@@ -50,7 +52,7 @@ class AppSettings {
 
   AppSettings copyWith({
     ThemePreference? theme,
-    String? Function()? languageCode,
+    String? languageCode,
     double? speed,
     LessonRepeat? repeat,
     bool? stepByStep,
@@ -60,7 +62,7 @@ class AppSettings {
     StudyMode? mode,
   }) => AppSettings(
     theme: theme ?? this.theme,
-    languageCode: languageCode != null ? languageCode() : this.languageCode,
+    languageCode: languageCode ?? this.languageCode,
     speed: speed ?? this.speed,
     repeat: repeat ?? this.repeat,
     stepByStep: stepByStep ?? this.stepByStep,

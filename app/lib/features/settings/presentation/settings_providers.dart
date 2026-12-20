@@ -17,7 +17,7 @@ class SettingsController extends Notifier<AppSettings> {
 
   void setTheme(ThemePreference theme) => _update(state.copyWith(theme: theme));
 
-  void setLanguage(String? code) => _update(state.copyWith(languageCode: () => code));
+  void setLanguage(String code) => _update(state.copyWith(languageCode: code));
 
   void setSpeed(double speed) => _update(state.copyWith(speed: speed));
 

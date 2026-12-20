@@ -3,7 +3,6 @@ import 'dart:ui';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../l10n/gen/app_localizations.dart';
-import '../../settings/domain/entities/app_settings.dart';
 import '../../settings/presentation/settings_providers.dart';
 import '../../study/presentation/study_providers.dart';
 import '../data/reminder_notifications.dart';
@@ -24,8 +23,7 @@ final reminderSyncProvider = Provider<void>((ref) {
     return;
   }
   final next = ref.watch(nextLessonProvider);
-  final phone = PlatformDispatcher.instance.locale.languageCode;
-  final t = lookupAppLocalizations(Locale(code ?? (AppSettings.supportedLanguages.contains(phone) ? phone : 'am')));
+  final t = lookupAppLocalizations(Locale(code));
   notifications
       .weekly(
         days,
