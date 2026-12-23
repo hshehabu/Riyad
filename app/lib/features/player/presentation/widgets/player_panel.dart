@@ -6,6 +6,7 @@ import '../../../../core/theme/app_palette.dart';
 import '../../../../core/utils/format.dart';
 import '../../../../l10n/gen/app_localizations.dart';
 import '../../../lessons/domain/entities/lesson.dart';
+import '../../../lessons/presentation/providers/lessons_providers.dart';
 import '../../../progress/presentation/progress_providers.dart';
 import '../../../settings/presentation/settings_providers.dart';
 import '../player_providers.dart';
@@ -15,9 +16,15 @@ import '../../../study/presentation/study_providers.dart';
 /// every language (Material guidance: playback controls are not mirrored).
 ///
 /// [compact] (landscape): everything on one short row so the kitab keeps the height.
+///
+/// [lesson] need not be loaded: then play starts it, the jumps move its saved place, and
+/// previous and next only turn to the other lesson ([onGo]).
 class PlayerPanel extends ConsumerWidget {
-  const PlayerPanel({super.key, this.compact = false});
+  const PlayerPanel({super.key, this.lesson, this.onGo, this.compact = false});
 
+  /// The player's lesson when null.
+  final Lesson? lesson;
+  final ValueChanged<Lesson>? onGo;
   final bool compact;
 
   @override
@@ -25,35 +32,42 @@ class PlayerPanel extends ConsumerWidget {
     final t = AppLocalizations.of(context);
     final p = AppPalette.of(context);
     final ctrl = ref.read(playerProvider.notifier);
-    final failed = ref.watch(playerProvider.select((s) => s.failed));
-    final lesson = ref.watch(playerProvider.select((s) => s.lesson));
+    final current = ref.watch(playerProvider.select((s) => s.lesson));
+    final lesson = this.lesson ?? current;
     final speed = ref.watch(settingsProvider.select((s) => s.speed));
     if (lesson == null) return const SizedBox.shrink();
+    final loaded = lesson == current;
+    final failed = loaded && ref.watch(playerProvider.select((s) => s.failed));
+    final all = ref.watch(lessonsProvider).value ?? const <Lesson>[];
+    final step = ref.read(adjacentLessonProvider);
+    final before = step(all, lesson, -1), after = step(all, lesson, 1);
+    final locked = after != null && ref.watch(lockedByProvider(after.id)) != null;
     final play = PlayButton(lesson: lesson, size: compact ? 44 : 56);
     final speedButton = SpeedButton(speed: speed, label: t.speed, onSelected: ctrl.setSpeed);
     final prev = IconButton(
       tooltip: t.previousLesson,
       icon: const Icon(Icons.skip_previous_rounded),
-      onPressed: () => ctrl.skip(-1),
+      onPressed: before == null ? null : () => loaded ? ctrl.skip(-1) : onGo?.call(before),
     );
     final back = IconButton(
       tooltip: t.back10,
       icon: const Icon(Icons.replay_10_rounded),
-      onPressed: () => ctrl.seekBy(-AudioConfig.skip),
+      onPressed: () => ctrl.seekIn(lesson, -AudioConfig.skip),
     );
     final forward = IconButton(
       tooltip: t.forward10,
       icon: const Icon(Icons.forward_10_rounded),
-      onPressed: () => ctrl.seekBy(AudioConfig.skip),
+      onPressed: () => ctrl.seekIn(lesson, AudioConfig.skip),
     );
-    const next = NextLessonButton();
-    // Ends the audio; the kitab stays.
-    final close = IconButton(
-      tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
-      iconSize: 20,
-      color: p.muted,
-      icon: const Icon(Icons.close_rounded),
-      onPressed: ctrl.close,
+    final next = IconButton(
+      tooltip: t.nextLesson,
+      visualDensity: VisualDensity.compact,
+      icon: Icon(locked ? Icons.lock_outline_rounded : Icons.skip_next_rounded),
+      onPressed: after == null
+          ? null
+          : locked
+          ? () => sayFinishFirst(context)
+          : () => loaded ? ctrl.skip(1) : onGo?.call(after),
     );
 
     return DecoratedBox(
@@ -69,6 +83,7 @@ class PlayerPanel extends ConsumerWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (failed) const PlaybackFailed(),
+              if (loaded) const UpNextButton(),
               Directionality(
                 textDirection: TextDirection.ltr,
                 child: compact
@@ -82,7 +97,6 @@ class PlayerPanel extends ConsumerWidget {
                           prev,
                           next,
                           speedButton,
-                          close,
                         ],
                       )
                     : Column(
@@ -93,7 +107,9 @@ class PlayerPanel extends ConsumerWidget {
                             children: [
                               for (final button in [speedButton, prev, back]) Expanded(child: Center(child: button)),
                               play,
-                              for (final button in [forward, next, close]) Expanded(child: Center(child: button)),
+                              for (final button in [forward, next]) Expanded(child: Center(child: button)),
+                              // Balances the speed: play stays in the middle.
+                              const Expanded(child: SizedBox()),
                             ],
                           ),
                         ],
@@ -101,6 +117,30 @@ class PlayerPanel extends ConsumerWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The lesson is over: one wide button goes on with the next one.
+class UpNextButton extends ConsumerWidget {
+  const UpNextButton({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final next = ref.watch(upNextProvider);
+    if (next == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 4, bottom: 6),
+      child: FilledButton.icon(
+        onPressed: () => ref.read(playerProvider.notifier).open(next),
+        icon: const Icon(Icons.skip_next_rounded),
+        label: Text(AppLocalizations.of(context).nextUp(next.number)),
+        style: FilledButton.styleFrom(
+          minimumSize: const Size.fromHeight(46),
+          backgroundColor: AppPalette.light.primary,
+          foregroundColor: Colors.white,
         ),
       ),
     );
@@ -159,43 +199,6 @@ class PlayButton extends ConsumerWidget {
                 child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
               )
             : Icon(state?.playing == true ? Icons.pause_rounded : Icons.play_arrow_rounded, size: size * .54),
-      ),
-    );
-  }
-}
-
-/// Under the kitab once its audio was closed: one tap brings the lesson back.
-class ListenBar extends ConsumerWidget {
-  const ListenBar({super.key, required this.lesson});
-
-  final Lesson lesson;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final p = AppPalette.of(context);
-    final at = ref.watch(progressProvider.select((s) => s.positionOf(lesson.id)));
-    return Material(
-      color: p.controlSurface,
-      shape: Border(top: BorderSide(color: p.border)),
-      child: InkWell(
-        onTap: () => ref.read(playerProvider.notifier).open(lesson),
-        child: SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.play_circle_fill_rounded, size: 34, color: p.primary),
-                const SizedBox(width: 10),
-                Text(
-                  formatProgress(at, lesson.duration),
-                  style: TextStyle(fontSize: 13, color: p.muted, fontFeatures: const [FontFeature.tabularFigures()]),
-                ),
-              ],
-            ),
-          ),
-        ),
       ),
     );
   }

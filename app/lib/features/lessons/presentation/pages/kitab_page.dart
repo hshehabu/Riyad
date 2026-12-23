@@ -35,14 +35,8 @@ class KitabPage extends ConsumerStatefulWidget {
 }
 
 class _KitabPageState extends ConsumerState<KitabPage> {
-  final _lastKey = GlobalKey();
   final _scroll = ScrollController();
   bool _scrolled = false;
-
-  // Rough heights used only to jump near a lesson that is not built yet.
-  static const _headerHeight = 190.0;
-  static const _babHeight = 64.0;
-  static const _rowHeight = 66.0;
 
   @override
   void initState() {
@@ -51,27 +45,6 @@ class _KitabPageState extends ConsumerState<KitabPage> {
       final show = _scroll.offset > 8; // divider under the top bar once the list moves
       if (show != _scrolled) setState(() => _scrolled = show);
     });
-    WidgetsBinding.instance.addPostFrameCallback((_) => _revealLast());
-  }
-
-  void _revealLast() {
-    final last = ref.read(progressProvider).lastLesson;
-    if (!mounted || last == null || !_scroll.hasClients) return;
-    var before = _headerHeight;
-    for (final group in ref.read(babLessonsProvider(widget.kitab))) {
-      before += _babHeight;
-      final i = group.lessons.indexWhere((l) => l.number == last);
-      if (i >= 0) {
-        before += i * _rowHeight;
-        _scroll.jumpTo((before - 200).clamp(0.0, _scroll.position.maxScrollExtent));
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          final target = _lastKey.currentContext;
-          if (target != null && target.mounted) Scrollable.ensureVisible(target, alignment: 0.35);
-        });
-        return;
-      }
-      before += group.lessons.length * _rowHeight;
-    }
   }
 
   @override
@@ -141,7 +114,7 @@ class _KitabPageState extends ConsumerState<KitabPage> {
                         SliverToBoxAdapter(child: _Header(book: book)),
                         SliverList.builder(
                           itemCount: groups.length,
-                          itemBuilder: (_, i) => _BabSection(group: groups[i], lastLesson: last, lastKey: _lastKey),
+                          itemBuilder: (_, i) => _BabSection(group: groups[i], lastLesson: last),
                         ),
                         const SliverToBoxAdapter(child: ListEnd()),
                       ],
@@ -184,11 +157,6 @@ class _Header extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (book.kitab.number > 0)
-                  Text(
-                    t.kitabN(book.kitab.number),
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, letterSpacing: 0.3, color: p.muted),
-                  ),
                 Text(
                   book.kitab.title,
                   style: TextStyle(
@@ -213,6 +181,17 @@ class _Header extends ConsumerWidget {
                 ),
                 const SizedBox(height: 4),
                 BulkDownloadLine(lessons: book.lessons),
+                // The cover opens the kitab too, but words find it at once.
+                TextButton.icon(
+                  onPressed: () =>
+                      KitabReaderPage.open(context, page: book.kitab.startPage, until: next?.startPage ?? 10000),
+                  icon: const Icon(Icons.auto_stories_outlined, size: 20),
+                  label: Text(t.openFullKitab),
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsetsDirectional.fromSTEB(0, 8, 8, 8),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                ),
               ],
             ),
           ),
@@ -222,18 +201,19 @@ class _Header extends ConsumerWidget {
   }
 }
 
-/// "Bab 12" badge and the bab's name, then its lessons in one bordered card.
-class _BabSection extends StatelessWidget {
-  const _BabSection({required this.group, required this.lastLesson, required this.lastKey});
+/// "Bab 12" badge and the bab's name, then its lessons in one bordered card. A bab whose
+/// lessons are all heard has a green badge with a tick.
+class _BabSection extends ConsumerWidget {
+  const _BabSection({required this.group, required this.lastLesson});
 
   final BabLessons group;
   final int? lastLesson;
-  final GlobalKey lastKey;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final t = AppLocalizations.of(context);
     final p = AppPalette.of(context);
+    final done = ref.watch(progressProvider.select((s) => group.lessons.every((l) => s.completed.contains(l.number))));
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
       child: Column(
@@ -246,13 +226,26 @@ class _BabSection extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
-                    color: p.secondaryNeutral,
+                    color: done ? AppPalette.light.primary : p.secondaryNeutral,
                     borderRadius: BorderRadius.circular(AppPalette.radius),
-                    border: Border.all(color: p.secondaryBorder),
+                    border: Border.all(color: done ? AppPalette.light.primary : p.secondaryBorder),
                   ),
-                  child: Text(
-                    group.bab == null ? t.introduction : t.babN(group.bab!),
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.primary),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (done) ...[
+                        const Icon(Icons.check_rounded, size: 14, color: Colors.white),
+                        const SizedBox(width: 4),
+                      ],
+                      Text(
+                        group.bab == null ? t.introduction : t.babN(group.bab!),
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: done ? Colors.white : p.primary,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -290,7 +283,6 @@ class _BabSection extends StatelessWidget {
                 for (final (i, lesson) in group.lessons.indexed) ...[
                   if (i > 0) Divider(height: 1, indent: 64, color: p.border),
                   LessonTile(
-                    key: lesson.number == lastLesson ? lastKey : null,
                     lesson: lesson,
                     showBab: false,
                     padding: const EdgeInsetsDirectional.fromSTEB(12, 10, 6, 10),

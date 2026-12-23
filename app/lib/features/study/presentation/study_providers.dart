@@ -5,6 +5,7 @@ import '../../../core/theme/app_palette.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../lessons/domain/entities/lesson.dart';
 import '../../lessons/presentation/providers/lessons_providers.dart';
+import '../../player/domain/entities/playback.dart';
 import '../../player/presentation/player_providers.dart';
 import '../../progress/presentation/progress_providers.dart';
 import '../../settings/presentation/settings_providers.dart';
@@ -38,6 +39,17 @@ final nextLockedProvider = Provider<bool>((ref) {
   if (current == null || all == null) return false;
   final next = ref.read(adjacentLessonProvider)(all, current, 1);
   return next != null && ref.watch(lockedByProvider(next.id)) != null;
+});
+
+/// The lesson played to its end and stopped: the one to go on with, offered in the bars
+/// instead of the finished one. Null while it plays, and at the last lesson.
+final upNextProvider = Provider<Lesson?>((ref) {
+  final state = ref.watch(playbackStateProvider).value;
+  final current = ref.watch(playerProvider.select((s) => s.lesson));
+  if (current == null || state == null || state.playing || state.phase != PlaybackPhase.completed) return null;
+  final all = ref.watch(lessonsProvider).value;
+  final next = all == null ? null : ref.read(adjacentLessonProvider)(all, current, 1);
+  return next == null || ref.watch(lockedByProvider(next.id)) != null ? null : next;
 });
 
 /// A locked lesson was tapped. A picture says why (the open lesson, then the lock), one

@@ -5,7 +5,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:riyad/features/downloads/domain/entities/download_status.dart';
 import 'package:riyad/features/downloads/domain/repositories/downloads_repository.dart';
 import 'package:riyad/features/downloads/presentation/downloads_providers.dart';
+import 'package:riyad/core/storage/preferences_provider.dart';
 import 'package:riyad/features/lessons/domain/entities/lesson.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class _NoPreferences implements SharedPreferencesWithCache {
+  @override
+  Object? noSuchMethod(Invocation invocation) =>
+      invocation.memberName.toString().contains('"set') ? Future<void>.value() : null;
+}
 
 /// A download that stays stuck (no bytes, no error) until the test finishes it.
 class _StuckRepo implements DownloadsRepository {
@@ -86,9 +94,14 @@ void main() {
     expect(repo.deleted, ['/lessons/007.mp4']);
   });
 
-  test('saving goes with the audio: on with play, off with pause, and pause on the button holds', () async {
+  test('as in Telegram: a download started by play goes on through pause; the cross stops it', () async {
     final repo = _StuckRepo();
-    final c = ProviderContainer(overrides: [downloadsRepositoryProvider.overrideWithValue(repo)]);
+    final c = ProviderContainer(
+      overrides: [
+        downloadsRepositoryProvider.overrideWithValue(repo),
+        preferencesProvider.overrideWithValue(_NoPreferences()),
+      ],
+    );
     addTearDown(c.dispose);
     await c.read(downloadsProvider.future);
     final ctrl = c.read(downloadsProvider.notifier);
@@ -98,21 +111,16 @@ void main() {
     expect(repo.started, 1);
     repo.progress!(0.3);
 
-    ctrl.stopSavingWhileListening(); // paused: what is here stays, and shows
+    ctrl.listeningPaused(); // paused: the download goes on
+    expect(repo.cancelled, isFalse);
+    expect(ctrl.statusOf(7), isA<Downloading>());
+
+    ctrl.pause(7); // the cross: it stops, and what is here stays
     expect(repo.cancelled, isTrue);
     expect((ctrl.statusOf(7) as NotDownloaded).partial, 0.3);
-
-    ctrl.saveWhileListening(lesson, started: true);
-    expect(repo.started, 2);
-    ctrl.pause(7); // the button: not again by itself while it goes on playing
-    ctrl.saveWhileListening(lesson);
-    expect(repo.started, 2);
+    ctrl.saveWhileListening(lesson); // still playing: not again by itself
+    expect(repo.started, 1);
     ctrl.saveWhileListening(lesson, started: true); // play pressed again
-    expect(repo.started, 3);
-
-    unawaited(ctrl.download(lesson)); // asked for: goes on after a pause of the audio
-    repo.cancelled = false;
-    ctrl.stopSavingWhileListening();
-    expect(repo.cancelled, isFalse);
+    expect(repo.started, 2);
   });
 }

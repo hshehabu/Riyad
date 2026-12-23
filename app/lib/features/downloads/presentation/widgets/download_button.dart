@@ -9,10 +9,10 @@ import '../../domain/entities/download_status.dart';
 import '../bulk_downloads_provider.dart';
 import '../downloads_providers.dart';
 
-/// Always the same arrow in a circle, so it never needs explaining. The circle is empty
-/// before anything is here, shows how far it is while unfinished (in colour while bytes
-/// arrive, grey while it waits), and is filled when the lesson is on the phone.
-/// A tap starts, pauses or goes on; on a filled one it offers to delete.
+/// An arrow in a circle, as in Telegram. The circle is empty before anything is here, shows
+/// how far it is while unfinished, and is filled when the lesson is on the phone. While
+/// bytes arrive the arrow is a cross: a tap stops, and the arrow then goes on from there
+/// (nothing is fetched twice). On a filled one a tap offers to delete.
 class DownloadButton extends ConsumerWidget {
   const DownloadButton({super.key, required this.lesson});
 
@@ -51,12 +51,16 @@ class DownloadButton extends ConsumerWidget {
                   backgroundColor: fraction == 0 ? p.muted.withValues(alpha: 0.55) : p.border,
                 ),
               ),
-              Icon(Icons.arrow_downward_rounded, size: 13, color: active ? p.primary : p.muted),
+              Icon(
+                active ? Icons.close_rounded : Icons.arrow_downward_rounded,
+                size: 13,
+                color: active ? p.primary : p.muted,
+              ),
             ],
           );
     final size = t.megabytes(formatMegabytes(lesson.sizeBytes));
     final tooltip = switch (status) {
-      Downloading() => t.pauseDownload,
+      Downloading() => t.stopDownload,
       Downloaded() => t.downloaded,
       NotDownloaded(:final partial) => '${partial > 0 ? t.resumeDownload : t.download} · $size',
     };

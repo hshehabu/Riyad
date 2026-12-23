@@ -375,14 +375,16 @@ class _PaperState extends State<_Paper> {
         ),
         child: child,
       ),
-      child: ScanColors(
-        child: FittedBox(
-          fit: BoxFit.fill,
-          child: SizedBox(
-            width: width,
-            height: height,
-            child: CustomPaint(
-              foregroundPainter: widget.marks,
+      // The marks are painted over the coloured page, so they keep their own colours in
+      // the sepia and night themes.
+      child: CustomPaint(
+        foregroundPainter: widget.marks,
+        child: ScanColors(
+          child: FittedBox(
+            fit: BoxFit.fill,
+            child: SizedBox(
+              width: width,
+              height: height,
               child: Stack(
                 fit: StackFit.expand,
                 children: [

@@ -14,6 +14,7 @@ import '../../../settings/presentation/settings_providers.dart';
 import '../../../study/presentation/study_providers.dart';
 import '../player_providers.dart';
 import '../widgets/player_panel.dart';
+import '../../../bookmarks/bookmarks_page.dart';
 import 'lesson_page.dart';
 
 /// A lesson without the kitab: only to listen. Nothing starts (and nothing is fetched)
@@ -102,6 +103,7 @@ class _AudioPageState extends ConsumerState<AudioPage> {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (failed) const PlaybackFailed(),
+        if (ref.watch(playerProvider.select((s) => s.lesson == lesson))) const UpNextButton(),
         Directionality(
           textDirection: TextDirection.ltr,
           child: Column(
@@ -173,6 +175,7 @@ class _AudioPageState extends ConsumerState<AudioPage> {
         backgroundColor: Colors.transparent,
         shape: const Border(),
         actions: [
+          BookmarkButton(lesson: lesson, page: () => lesson.startPage),
           DownloadButton(lesson: lesson),
           const SizedBox(width: 4),
         ],

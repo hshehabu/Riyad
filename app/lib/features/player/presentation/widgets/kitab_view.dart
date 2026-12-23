@@ -42,10 +42,12 @@ class KitabView extends StatefulWidget {
   const KitabView({
     super.key,
     required this.startPage,
+    this.openAt,
     required this.focus,
     this.firstPage = 1,
     this.lastPage,
     this.startLine,
+    this.nextStart,
     this.showPageLabel = true,
     this.onPageChanged,
     this.onTap,
@@ -56,8 +58,15 @@ class KitabView extends StatefulWidget {
   final int startPage, firstPage;
   final int? lastPage;
 
+  /// The page it opens at, when not [startPage] (a bookmark).
+  final int? openAt;
+
   /// Where on [startPage] the Sheikh begins: marked beside the line.
   final ({double top, double bottom})? startLine;
+
+  /// The next lesson begins on this lesson's last page: from its line ([top]) on the page is
+  /// softened under a green line, so the page that is shown twice is understood.
+  final ({int page, double top})? nextStart;
 
   /// The page number in the corner.
   final bool showPageLabel;
@@ -71,8 +80,8 @@ class KitabView extends StatefulWidget {
 }
 
 class KitabViewState extends State<KitabView> {
-  late final PageController _pages = PageController(initialPage: widget.startPage - widget.firstPage);
-  late int _current = widget.startPage;
+  late final PageController _pages = PageController(initialPage: _current - widget.firstPage);
+  late int _current = widget.openAt ?? widget.startPage;
 
   @override
   void initState() {
@@ -126,10 +135,11 @@ class KitabViewState extends State<KitabView> {
                     document: document,
                     number: widget.firstPage + i,
                     focus: widget.focus,
-                    marks: switch (widget.startLine) {
-                      final line? when widget.firstPage + i == widget.startPage => _StartMark(line.top, line.bottom),
-                      _ => null,
-                    },
+                    marks: _Marks.of(
+                      start: widget.firstPage + i == widget.startPage ? widget.startLine : null,
+                      next: widget.nextStart?.page == widget.firstPage + i ? widget.nextStart : null,
+                      paper: ScanColors.paper(p),
+                    ),
                     border: p.border,
                     fitWidth: widget.fitWidth,
                     onTap: widget.onTap,
@@ -158,15 +168,43 @@ class KitabViewState extends State<KitabView> {
 }
 
 /// The Sheikh begins on this line: it is softly tinted, as with a highlighter, and an arrow
-/// stands in the margin. Always on the right, where an Arabic line starts.
-class _StartMark extends CustomPainter {
-  const _StartMark(this.top, this.bottom);
+/// stands in the margin. Always on the right, where an Arabic line starts. Where the next
+/// lesson begins, the rest of the page is softened under a small green label.
+class _Marks extends CustomPainter {
+  const _Marks(this.start, this.next, this.paper);
 
-  final double top, bottom;
+  static _Marks? of({({double top, double bottom})? start, ({int page, double top})? next, required Color paper}) =>
+      start == null && next == null ? null : _Marks(start, next, paper);
+
+  final ({double top, double bottom})? start;
+  final ({int page, double top})? next;
+  final Color paper;
+
+  static const green = Color(0xFF12A268);
 
   @override
   void paint(Canvas canvas, Size size) {
-    const green = Color(0xFF12A268);
+    if (start case final line?) _start(canvas, size, line.top, line.bottom);
+    if (next case final next?) _next(canvas, size, next.top);
+  }
+
+  /// A thin green line with a dot in the margin; below it the page is a little softer.
+  /// No text: it would cover the words.
+  void _next(Canvas canvas, Size size, double top) {
+    final y = size.height * top - size.height * .006;
+    canvas.drawRect(Rect.fromLTRB(0, y, size.width, size.height), Paint()..color = paper.withValues(alpha: .5));
+    final stroke = math.max(1.5, size.width * .004);
+    canvas.drawLine(
+      Offset(size.width * .04, y),
+      Offset(size.width * .95, y),
+      Paint()
+        ..color = green.withValues(alpha: .8)
+        ..strokeWidth = stroke,
+    );
+    canvas.drawCircle(Offset(size.width * .975, y), stroke * 2.6, Paint()..color = green);
+  }
+
+  void _start(Canvas canvas, Size size, double top, double bottom) {
     final y = size.height * (top + bottom) / 2, w = size.width * .034, x = size.width * .99;
     canvas.drawRRect(
       RRect.fromLTRBR(
@@ -189,7 +227,7 @@ class _StartMark extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_StartMark old) => old.top != top || old.bottom != bottom;
+  bool shouldRepaint(_Marks old) => old.start != start || old.next != next || old.paper != paper;
 }
 
 /// Only appears when the kitab is slow to open, so a quick opening never flashes it.

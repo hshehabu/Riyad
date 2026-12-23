@@ -64,7 +64,7 @@ class PlayerController extends Notifier<NowPlaying> implements RemoteControls {
         if (playing != _playing) {
           _playing = playing;
           if (!s.playing) _setStarts(false);
-          playing ? _saveAudio(started: true) : ref.read(downloadsProvider.notifier).stopSavingWhileListening();
+          playing ? _saveAudio(started: true) : ref.read(downloadsProvider.notifier).listeningPaused();
         }
         if (!s.playing || s.phase == PlaybackPhase.completed) _save(audio.position);
         if (s.phase == PlaybackPhase.completed && s.playing) _onEnd();
@@ -170,7 +170,7 @@ class PlayerController extends Notifier<NowPlaying> implements RemoteControls {
   @override
   Future<void> close() async {
     _save(_audio.position);
-    ref.read(downloadsProvider.notifier).stopSavingWhileListening();
+    ref.read(downloadsProvider.notifier).listeningPaused();
     state = const NowPlaying();
     await _audio.stop();
   }
@@ -184,7 +184,10 @@ class PlayerController extends Notifier<NowPlaying> implements RemoteControls {
     if (state.failed) return retry();
     if (_opening) _setStarts(!state.starts);
     if (_audio.playing) return _audio.pause();
-    if (!_opening) await _audio.play();
+    if (_opening) return;
+    // Played to its end: play hears it again from the start.
+    if (ref.read(playbackStateProvider).value?.phase == PlaybackPhase.completed) await _audio.seek(Duration.zero);
+    await _audio.play();
   }
 
   @override

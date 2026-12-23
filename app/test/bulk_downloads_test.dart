@@ -126,7 +126,7 @@ void main() {
   test('a book downloads one lesson at a time until done', () async {
     final repo = _ManualRepo();
     final (_, bulk, view) = await app(repo, _Prefs());
-    expect(view(), (phase: BulkPhase.idle, done: 0, total: 0, got: 0, size: 300));
+    expect(view(), (phase: BulkPhase.idle, got: 0, size: 300));
     bulk.start(lessons);
     for (final n in [1, 2, 3]) {
       await settle();
@@ -171,6 +171,42 @@ void main() {
     expect(repo.started, [1, 1]);
   });
 
+  test('the total is the whole book, also while only a part was asked for', () async {
+    final repo = _ManualRepo();
+    final (c, bulk, view) = await app(repo, _Prefs());
+    BulkView part() => bulkView([lessons[0]], c.read(downloadsProvider).value!, c.read(bulkDownloadsProvider));
+    bulk.start([lessons[0]]); // from another page
+    await settle();
+    expect(part().phase, BulkPhase.running);
+    expect(view(), (phase: BulkPhase.idle, got: 0, size: 300)); // the rest can still be asked for
+    bulk.start(lessons);
+    await settle();
+    expect(view(), (phase: BulkPhase.running, got: 0, size: 300));
+    for (final n in [1, 2, 3]) {
+      repo.finish(n);
+      await settle();
+      expect(view(), (phase: n == 3 ? BulkPhase.done : BulkPhase.running, got: n * 100, size: 300));
+    }
+    expect(repo.started, [1, 2, 3]);
+  });
+
+  test('a part that is finished or paused leaves the whole book to ask for', () async {
+    final repo = _ManualRepo();
+    final (_, bulk, view) = await app(repo, _Prefs());
+    bulk.start([lessons[0]]);
+    await settle();
+    repo.finish(1);
+    await settle();
+    expect(view(), (phase: BulkPhase.idle, got: 100, size: 300));
+    bulk.start([lessons[1]]);
+    await settle();
+    bulk.pause([lessons[1]]);
+    expect(view().phase, BulkPhase.idle);
+    bulk.start(lessons);
+    await settle();
+    expect(view(), (phase: BulkPhase.running, got: 100, size: 300));
+  });
+
   test('a lost connection pauses; cancel keeps finished lessons and drops the rest', () async {
     final repo = _ManualRepo();
     final (c, bulk, view) = await app(repo, _Prefs());
@@ -184,7 +220,7 @@ void main() {
     bulk.cancel(lessons);
     await settle();
     expect(view().phase, BulkPhase.idle);
-    expect(view().size, 200);
+    expect(view(), (phase: BulkPhase.idle, got: 100, size: 300));
     expect(repo.discarded, [2, 3]);
     expect(c.read(downloadsProvider.notifier).localPath(1), isNotNull);
   });

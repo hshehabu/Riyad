@@ -110,8 +110,8 @@ void main() {
             find.descendant(of: find.byType(FittedBox), matching: find.byType(RichText)),
           );
           final shown = text.text.toPlainText();
-          expect(shown, contains(phase == BulkPhase.idle ? '60' : '1063'));
-          if (phase != BulkPhase.idle) expect(shown, contains('1003'));
+          expect(shown, contains('1063')); // always the whole book
+          expect(shown, contains('1003'));
           expect(text.didExceedMaxLines, isFalse);
           final line = tester.getRect(find.byType(BulkDownloadLine));
           final at = MatrixUtils.transformRect(text.getTransformTo(null), Offset.zero & text.size);

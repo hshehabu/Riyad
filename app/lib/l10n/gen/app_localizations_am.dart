@@ -236,4 +236,42 @@ class AppLocalizationsAm extends AppLocalizations {
   String freeSpace(String gb) {
     return '$gb ጊባ ነጻ';
   }
+
+  @override
+  String get stopDownload => 'ማውረዱን አቁም';
+
+  @override
+  String nextUp(int n) {
+    return 'ቀጣይ፦ ክፍል $n';
+  }
+
+  @override
+  String get openFullKitab => 'ሙሉ ኪታቡን ክፈት';
+
+  @override
+  String get withKitab => 'ከኪታቡ ጋር';
+
+  @override
+  String get audioOnly => 'ድምፅ ብቻ';
+
+  @override
+  String get bookmarks => 'ዕልባቶች';
+
+  @override
+  String get addBookmark => 'ዕልባት አድርግ';
+
+  @override
+  String get bookmarkSaved => 'ዕልባት ተቀምጧል';
+
+  @override
+  String get noBookmarks => 'ዕልባት የለም';
+
+  @override
+  String get deleteBookmark => 'ዕልባቱን ሰርዝ';
+
+  @override
+  String get bookmarkDeleted => 'ዕልባቱ ተሰርዟል';
+
+  @override
+  String get undo => 'መልስ';
 }

@@ -65,5 +65,17 @@
   "everyDay": "በየቀኑ",
   "phoneStorage": "ስልክ",
   "memoryCard": "ሚሞሪ ካርድ",
-  "freeSpace": "{gb} ጊባ ነጻ"
+  "freeSpace": "{gb} ጊባ ነጻ",
+  "stopDownload": "ማውረዱን አቁም",
+  "nextUp": "ቀጣይ፦ ክፍል {n}",
+  "openFullKitab": "ሙሉ ኪታቡን ክፈት",
+  "withKitab": "ከኪታቡ ጋር",
+  "audioOnly": "ድምፅ ብቻ",
+  "bookmarks": "ዕልባቶች",
+  "addBookmark": "ዕልባት አድርግ",
+  "bookmarkSaved": "ዕልባት ተቀምጧል",
+  "noBookmarks": "ዕልባት የለም",
+  "deleteBookmark": "ዕልባቱን ሰርዝ",
+  "bookmarkDeleted": "ዕልባቱ ተሰርዟል",
+  "undo": "መልስ"
 }

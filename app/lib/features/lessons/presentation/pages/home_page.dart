@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/app.dart' show routeObserver;
+import '../../../bookmarks/bookmarks.dart';
+import '../../../bookmarks/bookmarks_page.dart';
 import '../../../../core/config/app_config.dart';
 import '../../../../core/theme/app_palette.dart';
 import '../../../../core/widgets/list_end.dart';
@@ -93,151 +95,167 @@ class _HomePageState extends ConsumerState<HomePage> with RouteAware {
     final searching = query.trim().isNotEmpty;
     final loaded = ref.watch(playerProvider.select((s) => s.lesson != null));
 
-    return Scaffold(
-      bottomNavigationBar: loaded ? const MiniPlayer() : null,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(20, 16, 8, 8),
-              child: Row(
-                children: [
-                  const SheikhLogo(size: 52),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // The book title stays Arabic in every language.
-                        Text(
-                          'رياض الصالحين',
-                          style: TextStyle(
-                            fontFamily: UiFonts.classical,
-                            fontSize: 26,
-                            fontWeight: FontWeight.w700,
-                            color: p.title,
-                            height: 1.3,
-                          ),
+    // Back from a search empties it first; only then it leaves the app.
+    return PopScope(
+      canPop: !searching,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _clear();
+      },
+      child: Scaffold(
+        bottomNavigationBar: loaded ? const MiniPlayer() : null,
+        body: SafeArea(
+          bottom: false,
+          child: ModeSwipe(
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsetsDirectional.fromSTEB(20, 16, 8, 8),
+                  child: Row(
+                    children: [
+                      const SheikhLogo(size: 52),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // The book title stays Arabic in every language.
+                            Text(
+                              'رياض الصالحين',
+                              style: TextStyle(
+                                fontFamily: UiFonts.classical,
+                                fontSize: 26,
+                                fontWeight: FontWeight.w700,
+                                color: p.title,
+                                height: 1.3,
+                              ),
+                            ),
+                            Text(t.teacher, style: TextStyle(fontSize: 13, color: p.muted)),
+                          ],
                         ),
-                        Text(t.teacher, style: TextStyle(fontSize: 13, color: p.muted)),
-                      ],
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: t.settings,
-                    icon: const Icon(Icons.tune_rounded),
-                    onPressed: () => SettingsPage.open(context),
-                  ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
-              child: ValueListenableBuilder(
-                valueListenable: _search,
-                builder: (context, value, _) => TextField(
-                  controller: _search,
-                  focusNode: _searchFocus,
-                  canRequestFocus: !_covered,
-                  keyboardType: TextInputType.number,
-                  textInputAction: TextInputAction.search,
-                  onChanged: _onQuery,
-                  onTapOutside: (_) => FocusScope.of(context).unfocus(),
-                  decoration: InputDecoration(
-                    hintText: t.searchHint,
-                    prefixIcon: const Icon(Icons.search_rounded),
-                    suffixIcon: value.text.isEmpty
-                        ? null
-                        : IconButton(
-                            tooltip: MaterialLocalizations.of(context).deleteButtonTooltip,
-                            icon: const Icon(Icons.close_rounded),
-                            onPressed: _clear,
-                          ),
+                      ),
+                      if (ref.watch(bookmarksProvider.select((b) => b.isNotEmpty)))
+                        IconButton(
+                          tooltip: t.bookmarks,
+                          icon: const Icon(Icons.bookmarks_outlined),
+                          onPressed: () => BookmarksPage.open(context),
+                        ),
+                      IconButton(
+                        tooltip: t.settings,
+                        icon: const Icon(Icons.tune_rounded),
+                        onPressed: () => SettingsPage.open(context),
+                      ),
+                    ],
                   ),
                 ),
-              ),
-            ),
-            Expanded(
-              child: CustomScrollView(
-                controller: _scroll,
-                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                slivers: [
-                  // The mini player already shows a loaded lesson; this is for a fresh launch.
-                  if (last != null && !searching && !loaded)
-                    SliverPadding(
-                      padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
-                      sliver: SliverToBoxAdapter(child: ContinueCard(lesson: last)),
-                    ),
-                  SliverPadding(
-                    padding: const EdgeInsetsDirectional.fromSTEB(20, 8, 20, 4),
-                    sliver: SliverToBoxAdapter(
-                      child: Row(
-                        children: [
-                          if (searching)
-                            Text(
-                              t.lessons,
-                              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: p.muted),
-                            )
-                          else
-                            const ModeSwitch(),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Text(
-                              total == 0
-                                  ? ''
-                                  : searching
-                                  ? t.resultsCount(lessons.value?.length ?? 0)
-                                  : t.completedCount(completed, total),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              textAlign: TextAlign.end,
-                              style: TextStyle(fontSize: 12, color: p.muted),
-                            ),
-                          ),
-                        ],
+                const Padding(padding: EdgeInsets.fromLTRB(20, 4, 20, 8), child: ModeSwitch()),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+                  child: ValueListenableBuilder(
+                    valueListenable: _search,
+                    builder: (context, value, _) => TextField(
+                      controller: _search,
+                      focusNode: _searchFocus,
+                      canRequestFocus: !_covered,
+                      keyboardType: TextInputType.number,
+                      textInputAction: TextInputAction.search,
+                      onChanged: _onQuery,
+                      onTapOutside: (_) => FocusScope.of(context).unfocus(),
+                      // A soft pill, as in most apps today: no hard frame until it is in use.
+                      decoration: InputDecoration(
+                        hintText: t.searchHint,
+                        prefixIcon: const Icon(Icons.search_rounded),
+                        suffixIcon: value.text.isEmpty
+                            ? null
+                            : IconButton(
+                                tooltip: MaterialLocalizations.of(context).deleteButtonTooltip,
+                                icon: const Icon(Icons.close_rounded),
+                                onPressed: _clear,
+                              ),
                       ),
                     ),
                   ),
-                  if (!searching)
-                    ...ref
-                        .watch(kitabLessonsProvider)
-                        .when(
+                ),
+                Expanded(
+                  child: CustomScrollView(
+                    controller: _scroll,
+                    keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                    slivers: [
+                      // The mini player already shows a loaded lesson; this is for a fresh launch.
+                      if (last != null && !searching && !loaded)
+                        SliverPadding(
+                          padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
+                          sliver: SliverToBoxAdapter(child: ContinueCard(lesson: last)),
+                        ),
+                      SliverPadding(
+                        padding: const EdgeInsetsDirectional.fromSTEB(20, 8, 20, 4),
+                        sliver: SliverToBoxAdapter(
+                          child: Row(
+                            children: [
+                              Text(
+                                t.lessons,
+                                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: p.muted),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Text(
+                                  total == 0
+                                      ? ''
+                                      : searching
+                                      ? t.resultsCount(lessons.value?.length ?? 0)
+                                      : t.completedCount(completed, total),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  textAlign: TextAlign.end,
+                                  style: TextStyle(fontSize: 12, color: p.muted),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      if (!searching)
+                        ...ref
+                            .watch(kitabLessonsProvider)
+                            .when(
+                              loading: () => [
+                                const SliverFillRemaining(child: Center(child: CircularProgressIndicator())),
+                              ],
+                              error: (e, _) => [SliverFillRemaining(child: Center(child: Text('$e')))],
+                              data: (books) => [
+                                SliverList.separated(
+                                  itemCount: books.length,
+                                  itemBuilder: (_, i) => KitabTile(book: books[i]),
+                                  separatorBuilder: (_, _) => const Divider(indent: 72),
+                                ),
+                              ],
+                            )
+                      else
+                        ...lessons.when(
                           loading: () => [const SliverFillRemaining(child: Center(child: CircularProgressIndicator()))],
                           error: (e, _) => [SliverFillRemaining(child: Center(child: Text('$e')))],
-                          data: (books) => [
-                            SliverList.separated(
-                              itemCount: books.length,
-                              itemBuilder: (_, i) => KitabTile(book: books[i]),
-                              separatorBuilder: (_, _) => const Divider(indent: 72),
-                            ),
+                          data: (list) => [
+                            if (list.isEmpty)
+                              SliverFillRemaining(
+                                hasScrollBody: false,
+                                child: Center(
+                                  child: Text(t.noResults, style: TextStyle(color: p.muted)),
+                                ),
+                              )
+                            else
+                              SliverList.separated(
+                                itemCount: list.length,
+                                itemBuilder: (_, i) => LessonTile(lesson: list[i]),
+                                separatorBuilder: (_, _) => const Divider(indent: 72),
+                              ),
                           ],
-                        )
-                  else
-                    ...lessons.when(
-                      loading: () => [const SliverFillRemaining(child: Center(child: CircularProgressIndicator()))],
-                      error: (e, _) => [SliverFillRemaining(child: Center(child: Text('$e')))],
-                      data: (list) => [
-                        if (list.isEmpty)
-                          SliverFillRemaining(
-                            hasScrollBody: false,
-                            child: Center(
-                              child: Text(t.noResults, style: TextStyle(color: p.muted)),
-                            ),
-                          )
-                        else
-                          SliverList.separated(
-                            itemCount: list.length,
-                            itemBuilder: (_, i) => LessonTile(lesson: list[i]),
-                            separatorBuilder: (_, _) => const Divider(indent: 72),
-                          ),
-                      ],
-                    ),
-                  const SliverToBoxAdapter(child: ListEnd()),
-                ],
-              ),
+                        ),
+                      const SliverToBoxAdapter(child: ListEnd()),
+                    ],
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

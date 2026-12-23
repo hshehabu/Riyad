@@ -279,14 +279,15 @@ void main() {
     );
     await settle();
 
-    // The cross ends the audio; the kitab stays, and a tap brings the lesson back.
-    await tester.tap(find.byIcon(Icons.close_rounded));
-    await settle();
+    // Opening the lesson starts nothing: the panel waits for play, and nothing is loaded.
+    final container = ProviderScope.containerOf(tester.element(find.byType(LessonPage)));
+    expect(find.byIcon(Icons.close_rounded), findsNothing);
     expect(find.text('Page 40'), findsOneWidget);
-    expect(find.byType(PlayerPanel), findsNothing);
-    await tester.tap(find.byType(ListenBar));
-    await settle();
     expect(find.byType(PlayerPanel), findsOneWidget);
+    expect(container.read(playerProvider).lesson, isNull);
+    await tester.tap(find.byIcon(Icons.play_arrow_rounded));
+    await settle();
+    expect(container.read(playerProvider).lesson, first);
 
     // Four pages: swiping on stops at the last one. The book runs from right to left.
     expect(find.text('Page 40'), findsOneWidget);

@@ -244,4 +244,42 @@ class AppLocalizationsEn extends AppLocalizations {
   String freeSpace(String gb) {
     return '$gb GB free';
   }
+
+  @override
+  String get stopDownload => 'Stop download';
+
+  @override
+  String nextUp(int n) {
+    return 'Next: lesson $n';
+  }
+
+  @override
+  String get openFullKitab => 'Open the full kitab';
+
+  @override
+  String get withKitab => 'With the kitab';
+
+  @override
+  String get audioOnly => 'Audio only';
+
+  @override
+  String get bookmarks => 'Bookmarks';
+
+  @override
+  String get addBookmark => 'Bookmark';
+
+  @override
+  String get bookmarkSaved => 'Bookmark saved';
+
+  @override
+  String get noBookmarks => 'No bookmarks';
+
+  @override
+  String get deleteBookmark => 'Delete bookmark';
+
+  @override
+  String get bookmarkDeleted => 'Bookmark deleted';
+
+  @override
+  String get undo => 'Undo';
 }

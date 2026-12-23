@@ -42,8 +42,8 @@ class DownloadsController extends AsyncNotifier<Map<int, DownloadStatus>> {
   final _finished = <int, Future<void>>{};
   final _discarded = <DownloadTask>{};
 
-  /// The lesson being saved only because it is listened to, and those the student stopped.
-  Lesson? _listening;
+  /// The lessons whose download the student stopped (the cross on the ring): playing does
+  /// not start them again by itself, only the play button pressed anew does.
   final _declined = <int>{};
 
   DownloadsRepository get _repo => ref.read(downloadsRepositoryProvider);
@@ -86,31 +86,25 @@ class DownloadsController extends AsyncNotifier<Map<int, DownloadStatus>> {
   Future<void> download(Lesson lesson) {
     final n = lesson.id;
     _declined.remove(n);
-    if (_listening == lesson) _listening = null; // asked for: it goes on after the listening
     if (localPath(n) != null) return Future.value();
     if (_running.containsKey(n)) return _finished[n]!;
     return _finished[n] = _download(lesson);
   }
 
-  /// Save [lesson] while it plays, so hearing it again costs no data. Quiet: without a
-  /// connection it keeps what it got and goes on with the next call. The lesson listened to
-  /// before stops where it is, unless the student asked for it. [started]: play was pressed
-  /// now, which also takes back a "stop" on the download button.
+  /// [lesson] plays: it is saved whole, as in Telegram, so hearing it again costs no data.
+  /// Once started the download goes on to the end, whether the audio is paused, moved or
+  /// closed, or another lesson plays; only the cross on its ring stops it. Quiet: without a
+  /// connection it keeps what it got and goes on with the next call. [started]: play was
+  /// pressed now, which also takes back a stop.
   void saveWhileListening(Lesson lesson, {bool started = false}) {
-    final before = _listening;
-    if (before != null && before != lesson) _stop(before.id);
-    if (started) _declined.remove(lesson.id);
     _repo.playing(localPath(lesson.id) == null ? lesson : null);
+    if (started) _declined.remove(lesson.id);
     if (localPath(lesson.id) != null || _running.containsKey(lesson.id) || _declined.contains(lesson.id)) return;
-    _listening = lesson;
     (_finished[lesson.id] = _download(lesson, quiet: true)).ignore();
   }
 
-  /// The audio was paused or closed: so is its saving. What is here stays.
-  void stopSavingWhileListening() {
-    _repo.playing(null);
-    if (_listening case final lesson?) _stop(lesson.id);
-  }
+  /// The audio was paused or closed. The player reads no further ahead; a download goes on.
+  void listeningPaused() => _repo.playing(null);
 
   Future<void> _download(Lesson lesson, {bool quiet = false}) async {
     final n = lesson.id;
@@ -153,7 +147,6 @@ class DownloadsController extends AsyncNotifier<Map<int, DownloadStatus>> {
   }
 
   void _stop(int lesson) {
-    if (_listening?.id == lesson) _listening = null;
     final task = _running.remove(lesson);
     if (task == null) return;
     task.cancel(keepPartial: true);
@@ -165,7 +158,6 @@ class DownloadsController extends AsyncNotifier<Map<int, DownloadStatus>> {
     final n = lesson.id;
     if (localPath(n) != null) return;
     _declined.add(n);
-    if (_listening == lesson) _listening = null;
     final task = _running.remove(n);
     if (task != null) {
       _discarded.add(task);

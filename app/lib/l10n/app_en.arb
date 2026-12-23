@@ -176,5 +176,24 @@
         "type": "String"
       }
     }
-  }
+  },
+  "stopDownload": "Stop download",
+  "nextUp": "Next: lesson {n}",
+  "@nextUp": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "openFullKitab": "Open the full kitab",
+  "withKitab": "With the kitab",
+  "audioOnly": "Audio only",
+  "bookmarks": "Bookmarks",
+  "addBookmark": "Bookmark",
+  "bookmarkSaved": "Bookmark saved",
+  "noBookmarks": "No bookmarks",
+  "deleteBookmark": "Delete bookmark",
+  "bookmarkDeleted": "Bookmark deleted",
+  "undo": "Undo"
 }

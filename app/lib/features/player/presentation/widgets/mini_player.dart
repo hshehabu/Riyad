@@ -9,6 +9,7 @@ import '../../../../l10n/gen/app_localizations.dart';
 import '../pages/lesson_page.dart';
 import '../player_providers.dart';
 import 'player_panel.dart';
+import '../../../study/presentation/study_providers.dart';
 
 /// The familiar "now playing" bar under the lists while a lesson is loaded: progress line
 /// on top, what is playing, previous, play and next, and a cross that stops it and puts
@@ -19,13 +20,16 @@ class MiniPlayer extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final lesson = ref.watch(playerProvider.select((s) => s.lesson));
-    if (lesson == null) return const SizedBox.shrink();
+    final current = ref.watch(playerProvider.select((s) => s.lesson));
+    if (current == null) return const SizedBox.shrink();
+    // A finished lesson gives its place to the next one: one tap goes on.
+    final upNext = ref.watch(upNextProvider);
+    final lesson = upNext ?? current;
     final t = AppLocalizations.of(context);
     final p = AppPalette.of(context);
     final landscape = MediaQuery.orientationOf(context) == Orientation.landscape;
     final playing = ref.watch(playbackStateProvider.select((s) => s.value?.playing ?? false));
-    final position = ref.watch(positionProvider).value ?? Duration.zero;
+    final position = upNext != null ? Duration.zero : ref.watch(positionProvider).value ?? Duration.zero;
     final bab = lesson.isIntroduction ? t.introduction : (lesson.babName ?? t.babN(lesson.babs.first));
     final total = lesson.duration.inSeconds;
 
@@ -68,7 +72,7 @@ class MiniPlayer extends ConsumerWidget {
                                 TextSpan(
                                   children: [
                                     TextSpan(
-                                      text: t.lessonN(lesson.number),
+                                      text: upNext != null ? t.nextUp(lesson.number) : t.lessonN(lesson.number),
                                       style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: p.title),
                                     ),
                                     TextSpan(
@@ -105,7 +109,7 @@ class MiniPlayer extends ConsumerWidget {
                                 onPressed: () => player.skip(-1),
                               ),
                               IconButton.filled(
-                                onPressed: player.togglePlay,
+                                onPressed: upNext != null ? () => player.open(upNext) : player.togglePlay,
                                 iconSize: 24,
                                 // The brand colour with a white icon in every theme (dark theme primary is pale).
                                 style: IconButton.styleFrom(

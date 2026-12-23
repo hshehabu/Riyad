@@ -495,6 +495,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{gb} GB free'**
   String freeSpace(String gb);
+
+  /// No description provided for @stopDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop download'**
+  String get stopDownload;
+
+  /// No description provided for @nextUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Next: lesson {n}'**
+  String nextUp(int n);
+
+  /// No description provided for @openFullKitab.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the full kitab'**
+  String get openFullKitab;
+
+  /// No description provided for @withKitab.
+  ///
+  /// In en, this message translates to:
+  /// **'With the kitab'**
+  String get withKitab;
+
+  /// No description provided for @audioOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio only'**
+  String get audioOnly;
+
+  /// No description provided for @bookmarks.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmarks'**
+  String get bookmarks;
+
+  /// No description provided for @addBookmark.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmark'**
+  String get addBookmark;
+
+  /// No description provided for @bookmarkSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmark saved'**
+  String get bookmarkSaved;
+
+  /// No description provided for @noBookmarks.
+  ///
+  /// In en, this message translates to:
+  /// **'No bookmarks'**
+  String get noBookmarks;
+
+  /// No description provided for @deleteBookmark.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete bookmark'**
+  String get deleteBookmark;
+
+  /// No description provided for @bookmarkDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmark deleted'**
+  String get bookmarkDeleted;
+
+  /// No description provided for @undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get undo;
 }
 
 class _AppLocalizationsDelegate

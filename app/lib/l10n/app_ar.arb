@@ -65,5 +65,17 @@
   "everyDay": "كل يوم",
   "phoneStorage": "الهاتف",
   "memoryCard": "بطاقة الذاكرة",
-  "freeSpace": "{gb} غ.ب متاحة"
+  "freeSpace": "{gb} غ.ب متاحة",
+  "stopDownload": "إيقاف التنزيل",
+  "nextUp": "التالي: الدرس {n}",
+  "openFullKitab": "افتح الكتاب كاملًا",
+  "withKitab": "مع الكتاب",
+  "audioOnly": "صوت فقط",
+  "bookmarks": "العلامات",
+  "addBookmark": "ضع علامة",
+  "bookmarkSaved": "حُفظت العلامة",
+  "noBookmarks": "لا توجد علامات",
+  "deleteBookmark": "احذف العلامة",
+  "bookmarkDeleted": "حُذفت العلامة",
+  "undo": "تراجع"
 }

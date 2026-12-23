@@ -15,41 +15,36 @@ class BulkDownloads {
 
 enum BulkPhase { idle, running, paused, done }
 
-/// What one book or bab shows. Counts cover the lessons already downloaded plus
-/// those asked for; when idle, `size` is what is left to download.
-typedef BulkView = ({BulkPhase phase, int done, int total, int got, int size});
+/// What one book or bab shows. `size` is always all its lessons and `got` what is on the phone of
+/// them, so the total never changes while downloading. It only counts as running or paused when
+/// every missing lesson was asked for: while just a part is (from another page), the rest can
+/// still be asked for here.
+typedef BulkView = ({BulkPhase phase, int got, int size});
 
 BulkView bulkView(List<Lesson> lessons, Map<int, DownloadStatus> statuses, BulkDownloads bulk) {
-  var done = 0, total = 0, got = 0, size = 0, left = 0;
-  var active = false, paused = false;
+  var got = 0, size = 0, missing = 0, active = 0, paused = 0;
   for (final l in lessons) {
     final status = statuses[l.number] ?? const NotDownloaded();
-    if (status is Downloaded) {
-      done++;
-      total++;
-      got += l.sizeBytes;
-      size += l.sizeBytes;
-      continue;
-    }
-    left += l.sizeBytes;
-    final isActive = bulk.active.contains(l.number), isPaused = bulk.paused.contains(l.number);
-    if (!isActive && !isPaused) continue;
-    active |= isActive;
-    paused |= isPaused;
-    total++;
     size += l.sizeBytes;
     got += switch (status) {
-      Downloading(:final progress) => (l.sizeBytes * progress).round(),
-      NotDownloaded(:final partial) => (l.sizeBytes * partial).round(),
-      Downloaded() => 0,
+      Downloaded() => l.sizeBytes,
+      Downloading(:final progress) => (l.sizeBytes * progress).floor(),
+      NotDownloaded(:final partial) => (l.sizeBytes * partial).floor(),
     };
+    if (status is Downloaded) continue;
+    missing++;
+    if (bulk.active.contains(l.number)) {
+      active++;
+    } else if (bulk.paused.contains(l.number)) {
+      paused++;
+    }
   }
-  final phase = active
-      ? BulkPhase.running
-      : paused
-      ? BulkPhase.paused
-      : left == 0
+  final phase = missing == 0
       ? BulkPhase.done
-      : BulkPhase.idle;
-  return (phase: phase, done: done, total: total, got: got, size: phase == BulkPhase.idle ? left : size);
+      : active + paused < missing
+      ? BulkPhase.idle
+      : active > 0
+      ? BulkPhase.running
+      : BulkPhase.paused;
+  return (phase: phase, got: got, size: size);
 }

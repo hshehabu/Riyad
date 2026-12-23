@@ -300,4 +300,17 @@ void main() {
     expect(told.last, 1);
     expect(path, endsWith(lesson.savedAs));
   });
+
+  test('jumping to the end, pausing and jumping back never sticks, and the whole lesson is saved', () async {
+    final end = await listen(from: size - 60000); // jump to the last seconds and hear them out
+    expect(end, audio.sublist(size - 60000));
+    repo.playing(null); // paused there
+    final back = await listen(from: 1000000, take: 100000, playing: false); // moved back while paused
+    expect(back.sublist(0, 100000), audio.sublist(1000000, 1100000));
+    final rest = await listen(from: 1000000).timeout(const Duration(seconds: 20)); // play to the end
+    expect(rest, audio.sublist(1000000));
+    // The download that playing started goes on to the end, holes and all.
+    final saved = await repo.download(lesson, onProgress: (_) {}).done.timeout(const Duration(seconds: 20));
+    expect(File(saved).readAsBytesSync(), audio);
+  });
 }

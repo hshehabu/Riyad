@@ -237,4 +237,42 @@ class AppLocalizationsAr extends AppLocalizations {
   String freeSpace(String gb) {
     return '$gb غ.ب متاحة';
   }
+
+  @override
+  String get stopDownload => 'إيقاف التنزيل';
+
+  @override
+  String nextUp(int n) {
+    return 'التالي: الدرس $n';
+  }
+
+  @override
+  String get openFullKitab => 'افتح الكتاب كاملًا';
+
+  @override
+  String get withKitab => 'مع الكتاب';
+
+  @override
+  String get audioOnly => 'صوت فقط';
+
+  @override
+  String get bookmarks => 'العلامات';
+
+  @override
+  String get addBookmark => 'ضع علامة';
+
+  @override
+  String get bookmarkSaved => 'حُفظت العلامة';
+
+  @override
+  String get noBookmarks => 'لا توجد علامات';
+
+  @override
+  String get deleteBookmark => 'احذف العلامة';
+
+  @override
+  String get bookmarkDeleted => 'حُذفت العلامة';
+
+  @override
+  String get undo => 'تراجع';
 }
