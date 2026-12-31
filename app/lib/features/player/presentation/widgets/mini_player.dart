@@ -35,6 +35,8 @@ class MiniPlayer extends ConsumerWidget {
 
     final player = ref.read(playerProvider.notifier);
 
+    final failed = ref.watch(playerProvider.select((s) => s.failed));
+
     return Dismissible(
       key: ValueKey(lesson.id),
       onDismissed: (_) => player.close(),
@@ -85,11 +87,16 @@ class MiniPlayer extends ConsumerWidget {
                                 overflow: TextOverflow.ellipsis,
                               ),
                               Text(
-                                formatProgress(position, lesson.duration),
+                                failed ? t.playbackFailed : formatProgress(position, lesson.duration),
                                 maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   fontSize: 12,
-                                  color: playing ? p.primary : p.muted,
+                                  color: failed
+                                      ? Theme.of(context).colorScheme.error
+                                      : playing
+                                      ? p.primary
+                                      : p.muted,
                                   fontFeatures: const [FontFeature.tabularFigures()],
                                 ),
                               ),

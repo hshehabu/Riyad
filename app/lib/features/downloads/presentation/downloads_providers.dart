@@ -42,9 +42,17 @@ class DownloadsController extends AsyncNotifier<Map<int, DownloadStatus>> {
   final _finished = <int, Future<void>>{};
   final _discarded = <DownloadTask>{};
 
-  /// The lessons whose download the student stopped (the cross on the ring): playing does
-  /// not start them again by itself, only the play button pressed anew does.
+  /// The lessons whose download the student stopped (the cross on the ring). It stays stopped however often
+  /// they are paused and played: only the download button brings the rest. Until then the player gets a small
+  /// piece whenever it has little left (see [feed]).
+  final _stopped = <int>{};
+
+  /// Deleted, or paused with a whole book: not saved again by itself, only when play is pressed anew.
   final _declined = <int>{};
+
+  /// Deleted lessons of which the player may still load a little, when one was deleted while it played.
+  /// That is not shown, or the deletion would look half done, and goes once another lesson plays.
+  final _deleted = <int>{};
 
   DownloadsRepository get _repo => ref.read(downloadsRepositoryProvider);
 
@@ -70,6 +78,8 @@ class DownloadsController extends AsyncNotifier<Map<int, DownloadStatus>> {
   /// must show that too, and a lesson completed that way is a downloaded one.
   void _onChange(({int lesson, double progress, String? path}) c) {
     if (state.value == null || _running.containsKey(c.lesson)) return;
+    if (c.path == null && _deleted.contains(c.lesson)) return;
+    if (c.path != null) _stopped.remove(c.lesson);
     _set(c.lesson, c.path == null ? NotDownloaded(c.progress) : Downloaded(c.path!));
   }
 
@@ -86,6 +96,7 @@ class DownloadsController extends AsyncNotifier<Map<int, DownloadStatus>> {
   Future<void> download(Lesson lesson) {
     final n = lesson.id;
     _declined.remove(n);
+    _stopped.remove(n);
     if (localPath(n) != null) return Future.value();
     if (_running.containsKey(n)) return _finished[n]!;
     return _finished[n] = _download(lesson);
@@ -95,19 +106,25 @@ class DownloadsController extends AsyncNotifier<Map<int, DownloadStatus>> {
   /// Once started the download goes on to the end, whether the audio is paused, moved or
   /// closed, or another lesson plays; only the cross on its ring stops it. Quiet: without a
   /// connection it keeps what it got and goes on with the next call. [started]: play was
-  /// pressed now, which also takes back a stop.
+  /// pressed now.
   void saveWhileListening(Lesson lesson, {bool started = false}) {
-    _repo.playing(localPath(lesson.id) == null ? lesson : null);
+    if (_deleted.any((id) => id != lesson.id)) _clearDeleted(lesson).ignore();
     if (started) _declined.remove(lesson.id);
-    if (localPath(lesson.id) != null || _running.containsKey(lesson.id) || _declined.contains(lesson.id)) return;
+    final saves = localPath(lesson.id) == null && !_declined.contains(lesson.id) && !_stopped.contains(lesson.id);
+    _repo.playing(saves ? lesson : null);
+    if (!saves || _running.containsKey(lesson.id)) return;
     (_finished[lesson.id] = _download(lesson, quiet: true)).ignore();
   }
+
+  /// The player has little left to play of [lesson]. It matters only when its download was stopped.
+  void feed(Lesson lesson) => _repo.feed(lesson);
 
   /// The audio was paused or closed. The player reads no further ahead; a download goes on.
   void listeningPaused() => _repo.playing(null);
 
   Future<void> _download(Lesson lesson, {bool quiet = false}) async {
     final n = lesson.id;
+    _deleted.remove(n);
     if (!quiet) _set(n, Downloading(_progress(n))); // quiet: the ring appears with the first bytes
     late final DownloadTask task;
     // Only the task still registered may change the status: progress that arrives
@@ -140,6 +157,12 @@ class DownloadsController extends AsyncNotifier<Map<int, DownloadStatus>> {
     _ => 0,
   };
 
+  /// The cross on the ring: it stops, and stays so until [download] continues from here.
+  void stop(int lesson) {
+    _stopped.add(lesson);
+    _stop(lesson);
+  }
+
   /// Stop for now; the next download continues from here.
   void pause(int lesson) {
     _declined.add(lesson);
@@ -171,8 +194,17 @@ class DownloadsController extends AsyncNotifier<Map<int, DownloadStatus>> {
   Future<void> delete(int lesson) async {
     final path = localPath(lesson);
     _declined.add(lesson); // deleted while it plays: not at once again
+    _deleted.add(lesson);
     if (path != null) await _repo.delete(path);
     _set(lesson, const NotDownloaded());
+  }
+
+  Future<void> _clearDeleted(Lesson playing) async {
+    for (final l in await ref.read(lessonsProvider.future)) {
+      if (l.id != playing.id && _deleted.contains(l.id)) await _repo.discardPartial(l);
+    }
+    final left = await _repo.partials(); // the player may not have let go of it yet: then the next time
+    _deleted.removeWhere((id) => id != playing.id && !left.containsKey(id));
   }
 
   int get totalBytes => _repo.sizeOf(_map.values.whereType<Downloaded>().map((d) => d.path));

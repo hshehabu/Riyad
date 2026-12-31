@@ -297,6 +297,49 @@ void main() {
     }
     expect(find.text('Page 43'), findsOneWidget);
 
+    // As fingers really move: each step after 16 ms. Back to the right one with the same the other way.
+    Future<void> swipe(List<Offset> steps, {int wait = 0}) async {
+      final finger = await tester.startGesture(const Offset(160, 260));
+      var time = Duration.zero;
+      for (final step in steps) {
+        await tester.pump(const Duration(milliseconds: 16));
+        await finger.moveBy(step, timeStamp: time += const Duration(milliseconds: 16));
+      }
+      if (wait > 0) await tester.pump(Duration(milliseconds: wait));
+      await finger.up(timeStamp: time + Duration(milliseconds: wait));
+      await settle(8);
+    }
+
+    final wrong = <String>[];
+    var at = 43;
+    for (final (name, steps, wait) in [
+      ('a quick flick, far in one step', const [Offset(9, 1), Offset(48, 3), Offset(50, 3)], 0),
+      (
+        'a thumb that begins downwards',
+        const [Offset(6, 16), Offset(9, 18), Offset(30, 12), Offset(45, 6), Offset(40, 0)],
+        0,
+      ),
+      ('slowly a third of the way, then let go', [for (var i = 0; i < 22; i++) const Offset(5, 0)], 200),
+    ]) {
+      for (final way in [-1, 1]) {
+        await swipe([for (final s in steps) Offset(s.dx * way, s.dy)], wait: wait);
+        if (find.text('Page ${at + way}').evaluate().isEmpty) {
+          wrong.add('$name, way $way');
+        } else {
+          at += way;
+        }
+      }
+    }
+    // Hardly moved, or begun and taken back: the page stays.
+    await swipe([for (var i = 0; i < 9; i++) const Offset(-5, 0)], wait: 200);
+    if (find.text('Page $at').evaluate().isEmpty) wrong.add('hardly moved');
+    expect(wrong, isEmpty);
+    while (at < 43) {
+      await tester.fling(find.byType(KitabView), const Offset(300, 0), 1200);
+      await settle(8);
+      at++;
+    }
+
     await tester.tap(find.byType(FullKitabCover));
     await settle(14);
     expect(find.byType(KitabReaderPage), findsOneWidget);

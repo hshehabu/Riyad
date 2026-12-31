@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/app.dart' show routeObserver;
@@ -32,7 +33,26 @@ class HomePage extends ConsumerStatefulWidget {
 class _HomePageState extends ConsumerState<HomePage> with RouteAware {
   late final _search = TextEditingController(text: ref.read(lessonQueryProvider));
   final _searchFocus = FocusNode();
-  final _scroll = ScrollController();
+  final _scroll = ScrollController(), _card = GlobalKey();
+
+  /// The card of the lesson is scrolled away.
+  bool _away = false;
+
+  void _look() {
+    if (!mounted || !_scroll.hasClients) return;
+    final card = _card.currentContext?.findRenderObject();
+    // Not built any more: far away.
+    final away = card is! RenderBox || !card.attached
+        ? _scroll.offset > 0
+        : _scroll.offset > RenderAbstractViewport.of(card).getOffsetToReveal(card, 0).offset + card.size.height * .9;
+    if (away != _away) setState(() => _away = away);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _scroll.addListener(_look);
+  }
 
   @override
   void didChangeDependencies() {
@@ -102,7 +122,8 @@ class _HomePageState extends ConsumerState<HomePage> with RouteAware {
         if (!didPop) _clear();
       },
       child: Scaffold(
-        bottomNavigationBar: loaded ? const MiniPlayer() : null,
+        // Only once the card of the lesson is out of sight, so it is never shown twice.
+        bottomNavigationBar: loaded && (_away || searching || last == null) ? const MiniPlayer() : null,
         body: SafeArea(
           bottom: false,
           child: ModeSwipe(
@@ -176,81 +197,91 @@ class _HomePageState extends ConsumerState<HomePage> with RouteAware {
                   ),
                 ),
                 Expanded(
-                  child: CustomScrollView(
-                    controller: _scroll,
-                    keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                    slivers: [
-                      // The mini player already shows a loaded lesson; this is for a fresh launch.
-                      if (last != null && !searching && !loaded)
+                  // Also when the list became shorter, or the phone was turned.
+                  child: NotificationListener<ScrollMetricsNotification>(
+                    onNotification: (_) {
+                      WidgetsBinding.instance.addPostFrameCallback((_) => _look());
+                      return false;
+                    },
+                    child: CustomScrollView(
+                      controller: _scroll,
+                      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                      slivers: [
+                        if (last != null && !searching)
+                          SliverPadding(
+                            padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
+                            sliver: SliverToBoxAdapter(
+                              child: ContinueCard(key: _card, lesson: last),
+                            ),
+                          ),
                         SliverPadding(
-                          padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
-                          sliver: SliverToBoxAdapter(child: ContinueCard(lesson: last)),
-                        ),
-                      SliverPadding(
-                        padding: const EdgeInsetsDirectional.fromSTEB(20, 8, 20, 4),
-                        sliver: SliverToBoxAdapter(
-                          child: Row(
-                            children: [
-                              Text(
-                                t.lessons,
-                                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: p.muted),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Text(
-                                  total == 0
-                                      ? ''
-                                      : searching
-                                      ? t.resultsCount(lessons.value?.length ?? 0)
-                                      : t.completedCount(completed, total),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  textAlign: TextAlign.end,
-                                  style: TextStyle(fontSize: 12, color: p.muted),
+                          padding: const EdgeInsetsDirectional.fromSTEB(20, 8, 20, 4),
+                          sliver: SliverToBoxAdapter(
+                            child: Row(
+                              children: [
+                                Text(
+                                  t.lessons,
+                                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: p.muted),
                                 ),
-                              ),
-                            ],
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Text(
+                                    total == 0
+                                        ? ''
+                                        : searching
+                                        ? t.resultsCount(lessons.value?.length ?? 0)
+                                        : t.completedCount(completed, total),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    textAlign: TextAlign.end,
+                                    style: TextStyle(fontSize: 12, color: p.muted),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
-                      ),
-                      if (!searching)
-                        ...ref
-                            .watch(kitabLessonsProvider)
-                            .when(
-                              loading: () => [
-                                const SliverFillRemaining(child: Center(child: CircularProgressIndicator())),
-                              ],
-                              error: (e, _) => [SliverFillRemaining(child: Center(child: Text('$e')))],
-                              data: (books) => [
+                        if (!searching)
+                          ...ref
+                              .watch(kitabLessonsProvider)
+                              .when(
+                                loading: () => [
+                                  const SliverFillRemaining(child: Center(child: CircularProgressIndicator())),
+                                ],
+                                error: (e, _) => [SliverFillRemaining(child: Center(child: Text('$e')))],
+                                data: (books) => [
+                                  SliverList.separated(
+                                    itemCount: books.length,
+                                    itemBuilder: (_, i) => KitabTile(book: books[i]),
+                                    separatorBuilder: (_, _) => const Divider(indent: 72),
+                                  ),
+                                ],
+                              )
+                        else
+                          ...lessons.when(
+                            loading: () => [
+                              const SliverFillRemaining(child: Center(child: CircularProgressIndicator())),
+                            ],
+                            error: (e, _) => [SliverFillRemaining(child: Center(child: Text('$e')))],
+                            data: (list) => [
+                              if (list.isEmpty)
+                                SliverFillRemaining(
+                                  hasScrollBody: false,
+                                  child: Center(
+                                    child: Text(t.noResults, style: TextStyle(color: p.muted)),
+                                  ),
+                                )
+                              else
                                 SliverList.separated(
-                                  itemCount: books.length,
-                                  itemBuilder: (_, i) => KitabTile(book: books[i]),
+                                  itemCount: list.length,
+                                  itemBuilder: (_, i) => LessonTile(lesson: list[i]),
                                   separatorBuilder: (_, _) => const Divider(indent: 72),
                                 ),
-                              ],
-                            )
-                      else
-                        ...lessons.when(
-                          loading: () => [const SliverFillRemaining(child: Center(child: CircularProgressIndicator()))],
-                          error: (e, _) => [SliverFillRemaining(child: Center(child: Text('$e')))],
-                          data: (list) => [
-                            if (list.isEmpty)
-                              SliverFillRemaining(
-                                hasScrollBody: false,
-                                child: Center(
-                                  child: Text(t.noResults, style: TextStyle(color: p.muted)),
-                                ),
-                              )
-                            else
-                              SliverList.separated(
-                                itemCount: list.length,
-                                itemBuilder: (_, i) => LessonTile(lesson: list[i]),
-                                separatorBuilder: (_, _) => const Divider(indent: 72),
-                              ),
-                          ],
-                        ),
-                      const SliverToBoxAdapter(child: ListEnd()),
-                    ],
+                            ],
+                          ),
+                        const SliverToBoxAdapter(child: ListEnd()),
+                      ],
+                    ),
                   ),
                 ),
               ],

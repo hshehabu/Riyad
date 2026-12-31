@@ -105,6 +105,7 @@ class BookmarksPage extends ConsumerWidget {
                         ..showSnackBar(
                           SnackBar(
                             content: Text(t.bookmarkDeleted),
+                            persist: false,
                             action: SnackBarAction(label: t.undo, onPressed: () => bookmarks.restore(b, i)),
                           ),
                         );

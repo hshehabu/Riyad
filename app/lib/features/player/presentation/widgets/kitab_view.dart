@@ -83,6 +83,10 @@ class KitabViewState extends State<KitabView> {
   late final PageController _pages = PageController(initialPage: _current - widget.firstPage);
   late int _current = widget.openAt ?? widget.startPage;
 
+  /// Where the finger took hold of the book, as an index.
+  int _from = 0;
+  late final _turning = _TurnPhysics(() => _from);
+
   @override
   void initState() {
     super.initState();
@@ -122,27 +126,36 @@ class KitabViewState extends State<KitabView> {
               // Right-to-left like the printed book, whatever the interface language.
               Directionality(
                 textDirection: TextDirection.rtl,
-                child: PageView.builder(
-                  controller: _pages,
-                  physics: const PageScrollPhysics(),
-                  itemCount:
-                      math.min(widget.lastPage ?? document.pages.length, document.pages.length) - widget.firstPage + 1,
-                  onPageChanged: (i) {
-                    setState(() => _current = widget.firstPage + i);
-                    widget.onPageChanged?.call(_current);
+                child: NotificationListener<ScrollStartNotification>(
+                  onNotification: (start) {
+                    if (start.dragDetails != null) _from = _pages.page!.round();
+                    return false;
                   },
-                  itemBuilder: (context, i) => ScanPage(
-                    document: document,
-                    number: widget.firstPage + i,
-                    focus: widget.focus,
-                    marks: _Marks.of(
-                      start: widget.firstPage + i == widget.startPage ? widget.startLine : null,
-                      next: widget.nextStart?.page == widget.firstPage + i ? widget.nextStart : null,
-                      paper: ScanColors.paper(p),
+                  child: PageView.builder(
+                    controller: _pages,
+                    physics: _turning,
+                    pageSnapping: false, // [_TurnPhysics] does it
+                    itemCount:
+                        math.min(widget.lastPage ?? document.pages.length, document.pages.length) -
+                        widget.firstPage +
+                        1,
+                    onPageChanged: (i) {
+                      setState(() => _current = widget.firstPage + i);
+                      widget.onPageChanged?.call(_current);
+                    },
+                    itemBuilder: (context, i) => ScanPage(
+                      document: document,
+                      number: widget.firstPage + i,
+                      focus: widget.focus,
+                      marks: _Marks.of(
+                        start: widget.firstPage + i == widget.startPage ? widget.startLine : null,
+                        next: widget.nextStart?.page == widget.firstPage + i ? widget.nextStart : null,
+                        paper: ScanColors.paper(p),
+                      ),
+                      border: p.border,
+                      fitWidth: widget.fitWidth,
+                      onTap: widget.onTap,
                     ),
-                    border: p.border,
-                    fitWidth: widget.fitWidth,
-                    onTap: widget.onTap,
                   ),
                 ),
               ),
@@ -164,6 +177,38 @@ class KitabViewState extends State<KitabView> {
         },
       ),
     );
+  }
+}
+
+/// Turns the page easily: a flick, or a slow drag over [_enough] of the page (Flutter's own wants
+/// half of it), and it comes to rest sooner. Flicks right after each other each turn one.
+class _TurnPhysics extends PageScrollPhysics {
+  const _TurnPhysics(this.from, {super.parent});
+
+  /// The page (an index) the finger took hold of.
+  final int Function() from;
+
+  static const _enough = .2;
+
+  @override
+  _TurnPhysics applyTo(ScrollPhysics? ancestor) => _TurnPhysics(from, parent: buildParent(ancestor));
+
+  @override
+  SpringDescription get spring => SpringDescription.withDampingRatio(mass: .5, stiffness: 180, ratio: 1.1);
+
+  @override
+  Simulation? createBallisticSimulation(ScrollMetrics position, double velocity) {
+    final width = position.viewportDimension, page = position.pixels / width, moved = page - from();
+    final atRest = velocity == 0 && (page - page.round()).abs() < .001;
+    if (position.outOfRange || atRest || moved.abs() > 1) return super.createBallisticSimulation(position, velocity);
+    final on = switch (velocity) {
+      > 0 => moved >= 0 ? 1 : 0,
+      < 0 => moved <= 0 ? -1 : 0,
+      _ => moved.abs() < _enough ? 0 : moved.sign.toInt(),
+    };
+    final to = ((from() + on) * width).clamp(position.minScrollExtent, position.maxScrollExtent);
+    if (to == position.pixels) return null;
+    return ScrollSpringSimulation(spring, position.pixels, to, velocity, tolerance: toleranceFor(position));
   }
 }
 

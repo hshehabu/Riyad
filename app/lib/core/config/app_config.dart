@@ -22,6 +22,11 @@ abstract final class AudioConfig {
   static const speeds = <double>[0.75, 1.0, 1.25, 1.5, 1.75, 2.0];
   static const skip = Duration(seconds: 10);
 
+  /// A stopped download gives the player another small piece when it holds less sound than this, at most
+  /// once in [feedEvery].
+  static const runsLow = Duration(seconds: 40);
+  static const feedEvery = Duration(seconds: 3);
+
   /// Progress is saved this often while playing (and always on pause/stop).
   static const saveEvery = Duration(seconds: 5);
 

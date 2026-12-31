@@ -39,7 +39,7 @@ class AppLocalizationsAm extends AppLocalizations {
   String get continueListening => 'ማዳመጥ ይቀጥሉ';
 
   @override
-  String get searchHint => 'የክፍል ወይም የገጽ ቁጥር';
+  String get searchHint => 'የክፍል ወይም የገጽ ቁጥር ይፈልጉ';
 
   @override
   String get noResults => 'ምንም ክፍል አልተገኘም';

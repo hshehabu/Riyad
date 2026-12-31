@@ -7,6 +7,7 @@ import 'package:riyad/features/downloads/presentation/downloads_providers.dart';
 import 'package:riyad/features/lessons/presentation/pages/home_page.dart';
 import 'package:riyad/features/lessons/presentation/pages/kitab_page.dart';
 import 'package:riyad/features/lessons/presentation/providers/lessons_providers.dart';
+import 'package:riyad/features/lessons/presentation/widgets/continue_card.dart';
 import 'package:riyad/features/lessons/presentation/widgets/kitab_tile.dart';
 import 'package:riyad/features/lessons/presentation/widgets/lesson_tile.dart';
 import 'package:riyad/features/player/domain/entities/playback.dart';
@@ -42,7 +43,7 @@ class _NoDownloads extends DownloadsController {
 
 class _Progress extends ProgressController {
   @override
-  ListeningProgress build() => const ListeningProgress();
+  ListeningProgress build() => const ListeningProgress(lastLesson: 5);
 }
 
 /// The last row of a list scrolled to its end must be fully visible: above the phone's
@@ -113,6 +114,11 @@ void main() {
           final list = tester.state<ScrollableState>(
             find.descendant(of: find.byType(CustomScrollView), matching: find.byType(Scrollable)).first,
           );
+          if (page is HomePage) {
+            // The card shows the lesson in the player; the bar comes once the card is out of sight.
+            expect(find.byType(ContinueCard), findsOneWidget);
+            expect(find.byType(MiniPlayer), findsNothing);
+          }
           for (var i = 0; i < 8; i++) {
             list.position.jumpTo(list.position.maxScrollExtent);
             await tester.pump();

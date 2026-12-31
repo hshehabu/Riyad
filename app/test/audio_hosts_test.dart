@@ -15,6 +15,14 @@ class _Prefs extends Fake implements SharedPreferencesWithCache {
   @override
   List<String>? getStringList(String key) => lists[key];
 
+  final numbers = <String, int>{};
+
+  @override
+  int? getInt(String key) => numbers[key];
+
+  @override
+  Future<void> setInt(String key, int value) async => numbers[key] = value;
+
   @override
   Future<void> setStringList(String key, List<String> value) async => lists[key] = value;
 }
@@ -61,6 +69,26 @@ void main() {
     final later = AudioHosts(prefs, dio: Dio()..httpClientAdapter = _Net({}));
     await later.refresh();
     expect(addresses(later), [...listed, builtIn]);
+  });
+
+  test('at the start the website is asked twice a day at most, but until it has answered every time', () async {
+    final prefs = _Prefs();
+    Future<int> start(Map<String, (int, String)> answers) async {
+      final net = _Net(answers);
+      await AudioHosts(prefs, dio: Dio()..httpClientAdapter = net).refreshAtStart();
+      return net.asked.length;
+    }
+
+    final up = {site: (200, '{"${AudioConfig.hostsKey}": ["https://new/a/"]}')};
+    expect(await start({}), 1); // offline
+    expect(await start({site: (200, '<html>')}), 1);
+    expect(await start(up), 1);
+    expect(await start(up), 0);
+    expect(prefs.lists['audio.hosts.v1'], ['https://new/a/']);
+    prefs.numbers.updateAll((_, at) => at - const Duration(hours: 13).inMilliseconds);
+    expect(await start(up), 1);
+    prefs.numbers.updateAll((_, at) => at + const Duration(days: 400).inMilliseconds); // the clock was wrong
+    expect(await start(up), 1);
   });
 
   test('a list that already has the built-in address does not repeat it', () {

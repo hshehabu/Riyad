@@ -101,8 +101,16 @@ void main() {
       expect(p.positionOf(7), const Duration(minutes: 10));
       expect(p.completed, isEmpty);
     });
-    test('completes past 95%', () {
-      final p = record(const ListeningProgress(), 7, const Duration(minutes: 39), total);
+    test('finished with less than two minutes left, however long it is', () {
+      for (final total in const [Duration(minutes: 22), total, Duration(minutes: 74)]) {
+        bool finished(Duration left) => record(const ListeningProgress(), 7, total - left, total).completed.contains(7);
+        expect(finished(const Duration(minutes: 3)), isFalse);
+        expect(finished(const Duration(minutes: 2)), isFalse);
+        expect(finished(const Duration(minutes: 1, seconds: 59)), isTrue);
+        expect(finished(Duration.zero), isTrue);
+      }
+      // One finished by the older rule stays so.
+      final p = record(const ListeningProgress(completed: {7}), 7, const Duration(minutes: 5), total);
       expect(p.completed, {7});
     });
     test('resumes where stopped, restarts a finished lesson', () {

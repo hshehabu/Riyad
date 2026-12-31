@@ -141,6 +141,12 @@ class _ScanPageState extends State<ScanPage> with TickerProviderStateMixin {
 
   void _onEnd(ScaleEndDetails d) {
     if (d.pointerCount > 0) return; // a finger is still down
+    // Hardly closer, as after two fingers that only touched: whole again, or it would hold the next swipe.
+    if (_zoom > 1 && _zoom < 1.08) {
+      setState(() => _zoom = 1);
+      _blur();
+      return;
+    }
     final v = d.velocity.pixelsPerSecond;
     if (v.distance < kMinFlingVelocity) {
       _sharpen();
@@ -249,7 +255,7 @@ class _ScanPageState extends State<ScanPage> with TickerProviderStateMixin {
           _PageGestures: GestureRecognizerFactoryWithHandlers<_PageGestures>(
             _PageGestures.new,
             (g) => g
-              ..gestureSettings = settings
+              ..slop = settings?.touchSlop ?? kTouchSlop
               ..canMove = _canMove
               ..onTouch = _still
               ..onStart = _onStart
@@ -287,7 +293,16 @@ class _ScanPageState extends State<ScanPage> with TickerProviderStateMixin {
 
 /// Takes a drag only when the page can follow it, and two fingers always; everything else
 /// is left to the book, which turns the page.
+///
+/// Left to itself a [ScaleGestureRecognizer] also takes any drag of one finger that has gone far
+/// enough: a quick flick, or a thumb that begins downwards, was held by a page that could not
+/// move, and the book did not turn. So its own limit is out of reach, and [slop] is used here.
 class _PageGestures extends ScaleGestureRecognizer {
+  _PageGestures() {
+    gestureSettings = const DeviceGestureSettings(touchSlop: double.infinity);
+  }
+
+  late double slop;
   late bool Function(Offset move) canMove;
   late VoidCallback onTouch;
   final _down = <int, Offset>{};
@@ -305,7 +320,7 @@ class _PageGestures extends ScaleGestureRecognizer {
     if (event is PointerMoveEvent && _down.length == 1) {
       if (_down[event.pointer] case final from?) {
         final move = event.position - from;
-        if (move.distance >= (gestureSettings?.touchSlop ?? kTouchSlop) && canMove(move)) {
+        if (move.distance >= slop && canMove(move)) {
           resolve(GestureDisposition.accepted);
         }
       }

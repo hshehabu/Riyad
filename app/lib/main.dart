@@ -44,7 +44,7 @@ Future<void> main() async {
       child: const RiyadApp(),
     ),
   );
-  unawaited(hosts.refresh()); // the remembered addresses are used meanwhile
+  unawaited(hosts.refreshAtStart()); // the remembered addresses are used meanwhile
 
   // Once the home page has settled, so the first dars opens straight on its page.
   WidgetsBinding.instance.addPostFrameCallback((_) => Future.delayed(const Duration(milliseconds: 500), warmUpKitab));

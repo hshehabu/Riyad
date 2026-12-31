@@ -8,7 +8,7 @@
   "babN": "ባብ {n}",
   "introduction": "መግቢያ",
   "continueListening": "ማዳመጥ ይቀጥሉ",
-  "searchHint": "የክፍል ወይም የገጽ ቁጥር",
+  "searchHint": "የክፍል ወይም የገጽ ቁጥር ይፈልጉ",
   "noResults": "ምንም ክፍል አልተገኘም",
   "resultsCount": "{n} ተገኝቷል",
   "completedCount": "{done}/{total} ተደምጧል",

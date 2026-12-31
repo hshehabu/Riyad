@@ -11,6 +11,9 @@ abstract interface class DownloadsRepository {
   /// The lesson heard now, null in a pause: only then more of it is fetched than is needed.
   void playing(Lesson? lesson);
 
+  /// The player has little left of a lesson whose download was stopped: a small piece more for it.
+  void feed(Lesson lesson);
+
   /// Continues after the bytes a paused or interrupted download left behind.
   DownloadTask download(Lesson lesson, {required void Function(double progress) onProgress});
 

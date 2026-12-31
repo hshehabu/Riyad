@@ -2,14 +2,14 @@ import '../entities/listening_progress.dart';
 
 /// Stores the position reached in a lesson; marks it completed near the end.
 class RecordPosition {
-  const RecordPosition({this.completedFraction = 0.95});
+  const RecordPosition({this.completedWithin = const Duration(minutes: 2)});
 
-  /// Listening past this share of the lesson counts as completing it
-  /// (the last minutes are usually closing du'a).
-  final double completedFraction;
+  /// With less than this left the lesson counts as finished, however long it is
+  /// (it usually closes with du'a).
+  final Duration completedWithin;
 
   ListeningProgress call(ListeningProgress current, int lesson, Duration position, Duration total) {
-    final done = total > Duration.zero && position.inMilliseconds >= total.inMilliseconds * completedFraction;
+    final done = total > Duration.zero && total - position < completedWithin;
     return current.copyWith(
       positions: {...current.positions, lesson: position},
       completed: done ? {...current.completed, lesson} : current.completed,

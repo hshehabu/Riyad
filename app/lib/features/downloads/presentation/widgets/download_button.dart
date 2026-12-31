@@ -10,9 +10,9 @@ import '../bulk_downloads_provider.dart';
 import '../downloads_providers.dart';
 
 /// An arrow in a circle, as in Telegram. The circle is empty before anything is here, shows
-/// how far it is while unfinished, and is filled when the lesson is on the phone. While
+/// how far it is while unfinished; once the lesson is on the phone only light dots are left. While
 /// bytes arrive the arrow is a cross: a tap stops, and the arrow then goes on from there
-/// (nothing is fetched twice). On a filled one a tap offers to delete.
+/// (nothing is fetched twice). The dots open a small menu to delete.
 class DownloadButton extends ConsumerWidget {
   const DownloadButton({super.key, required this.lesson});
 
@@ -33,12 +33,7 @@ class DownloadButton extends ConsumerWidget {
       Downloaded() => (1.0, false),
     };
     final icon = status is Downloaded
-        ? Container(
-            width: _size - 2,
-            height: _size - 2,
-            decoration: BoxDecoration(color: p.primary, shape: BoxShape.circle),
-            child: Icon(Icons.arrow_downward_rounded, size: 13, color: p.onPrimary),
-          )
+        ? Icon(Icons.more_vert_rounded, size: _size, color: p.muted)
         : Stack(
             alignment: Alignment.center,
             children: [
@@ -69,9 +64,10 @@ class DownloadButton extends ConsumerWidget {
       switch (status) {
         case Downloading():
           ref.read(bulkDownloadsProvider.notifier).pause([lesson]); // when it is part of a whole book
-          ctrl.pause(lesson.number);
+          ctrl.stop(lesson.number);
         case Downloaded():
-          await _confirmDelete(context, t, () => ctrl.delete(lesson.number));
+          if (await _menu(context, t) != true || !context.mounted) return;
+          if (await _confirmed(context, t)) await ctrl.delete(lesson.number);
         case NotDownloaded():
           try {
             await ctrl.download(lesson);
@@ -93,7 +89,43 @@ class DownloadButton extends ConsumerWidget {
     );
   }
 
-  Future<void> _confirmDelete(BuildContext context, AppLocalizations t, Future<void> Function() delete) async {
+  /// Under the button. Says first that the lesson is here and how big it is; true when "delete" is chosen.
+  Future<bool?> _menu(BuildContext context, AppLocalizations t) {
+    final p = AppPalette.of(context);
+    final button = context.findRenderObject()! as RenderBox;
+    final screen = Navigator.of(context).overlay!.context.findRenderObject()! as RenderBox;
+    return showMenu<bool>(
+      context: context,
+      position: RelativeRect.fromRect(
+        button.localToGlobal(Offset(0, button.size.height + 4), ancestor: screen) & button.size,
+        Offset.zero & screen.size,
+      ),
+      items: [
+        PopupMenuItem(
+          enabled: false,
+          height: 40,
+          child: Text(
+            '${t.downloaded} · ${t.megabytes(formatMegabytes(lesson.sizeBytes))}',
+            style: TextStyle(fontSize: 13, color: p.muted),
+          ),
+        ),
+        PopupMenuItem(
+          value: true,
+          child: Row(
+            spacing: 10,
+            children: [
+              Icon(Icons.delete_outline_rounded, size: 22, color: p.destructive),
+              Flexible(
+                child: Text(t.deleteDownload, style: TextStyle(fontSize: 15, color: p.destructive)),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Future<bool> _confirmed(BuildContext context, AppLocalizations t) async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
@@ -104,10 +136,15 @@ class DownloadButton extends ConsumerWidget {
             onPressed: () => Navigator.pop(c, false),
             child: Text(MaterialLocalizations.of(c).cancelButtonLabel),
           ),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(t.deleteDownload)),
+          // Plain, in the warning colour: deleting is never the button that invites the tap.
+          TextButton(
+            onPressed: () => Navigator.pop(c, true),
+            style: TextButton.styleFrom(foregroundColor: AppPalette.of(c).destructive),
+            child: Text(t.deleteDownload),
+          ),
         ],
       ),
     );
-    if (ok == true) await delete();
+    return ok ?? false;
   }
 }

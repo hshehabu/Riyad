@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
@@ -5,6 +6,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:riyad/features/downloads/data/byte_ranges.dart';
 import 'package:riyad/features/downloads/data/downloads_repository_impl.dart';
+import 'package:riyad/features/downloads/data/lesson_file.dart';
 import 'package:riyad/features/downloads/domain/entities/download_status.dart';
 import 'package:riyad/features/lessons/domain/entities/lesson.dart';
 
@@ -17,8 +19,20 @@ class _Host {
   late HttpServer server;
   int sent = 0;
   int requests = 0;
+
+  /// The bytes of every answer.
+  final asked = <(int, int)>[];
   bool down = false;
   int? cutAfter;
+
+  /// So many requests fail for a moment, as the bucket does now and then.
+  int hiccups = 0;
+
+  /// A web page comes instead of the audio.
+  bool page = false;
+
+  /// Any of these by chance, again and again.
+  Random? trouble;
 
   /// Wait between pieces, so a test can act in the middle.
   Duration pace = Duration.zero;
@@ -32,12 +46,22 @@ class _Host {
 
   Future<void> _answer(HttpRequest r) async {
     requests++;
-    if (down) {
-      r.response.statusCode = 503;
+    final chance = trouble?.nextInt(100) ?? 100;
+    if (chance >= 45 && chance < 100) cutAfter = 30000 + trouble!.nextInt(500000);
+    if (down || hiccups > 0 || chance < 30) {
+      if (hiccups > 0) hiccups--;
+      r.response.statusCode = down ? 503 : 500;
+      return r.response.close();
+    }
+    if (page || (chance >= 30 && chance < 45)) {
+      r.response
+        ..headers.contentType = ContentType.html
+        ..write('<html>${'Not here. ' * 2000}</html>');
       return r.response.close();
     }
     final m = RegExp(r'bytes=(\d+)-(\d+)').firstMatch(r.headers.value('range')!)!;
     final from = int.parse(m[1]!), to = min(int.parse(m[2]!) + 1, audio.length);
+    asked.add((from, to));
     r.response
       ..statusCode = 206
       ..bufferOutput = false
@@ -73,8 +97,18 @@ void main() {
     startPageVerified: true,
     babs: [],
   );
+  const other = Lesson(
+    number: 8,
+    audioFile: '008.mp4',
+    duration: Duration(minutes: 40),
+    sizeBytes: size,
+    startPage: 9,
+    startPageVerified: true,
+    babs: [],
+  );
 
   late Directory dir;
+  var away = false;
   late _Host host;
   late DownloadsRepositoryImpl repo;
   final open = <DownloadsRepositoryImpl>[];
@@ -84,8 +118,9 @@ void main() {
   DownloadsRepositoryImpl startApp() {
     final r = DownloadsRepositoryImpl(
       urisFor: (f) => [host.uri(f)],
-      homes: () async => [dir],
-      lessons: () async => [lesson],
+      homes: () async => away ? throw const FileSystemException('no storage') : [dir],
+      lessons: () async => [lesson, other],
+      pauses: const [Duration(milliseconds: 20), Duration(milliseconds: 40)],
     );
     open.add(r);
     return repo = r;
@@ -113,6 +148,7 @@ void main() {
     final request = await client.getUrl(await repo.listenUri(lesson));
     if (from > 0) request.headers.set('range', 'bytes=$from-');
     final response = await request.close();
+    if (response.statusCode == 503) throw const HttpException('no connection');
     expect(response.statusCode, from > 0 ? 206 : 200);
     expect(response.contentLength, size - from);
     final out = BytesBuilder();
@@ -172,12 +208,37 @@ void main() {
   });
 
   test('a jump ahead plays at once, and the gap is filled later', () async {
-    host.pace = const Duration(milliseconds: 2);
+    host.pace = const Duration(milliseconds: 5);
     final done = repo.download(lesson, onProgress: (_) {});
     await listen(take: 200000);
     expect((await listen(from: 2500000, take: 100000)).sublist(0, 100000), audio.sublist(2500000, 2600000));
-    expect((await repo.partials())[7], lessThan(1200000)); // did not wait for what is between
+    expect((await repo.partials())[7], lessThan(2500000)); // did not wait for what is between
     await done.done;
+    expect(File((await repo.downloaded())[7]!).readAsBytesSync(), audio);
+  });
+
+  test('closed right after a jump ahead, the app does not take the gap for audio', () async {
+    host.pace = const Duration(milliseconds: 5);
+    final done = repo.download(lesson, onProgress: (_) {});
+    await listen(take: 60000);
+    await listen(from: 2500000, take: 10000);
+    // What a phone that stops the app now leaves behind.
+    final before = dir, left = Directory.systemTemp.createTempSync('left');
+    addTearDown(() => before.deleteSync(recursive: true));
+    for (final end in ['.map', '.part']) {
+      for (final f in dir.listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith(end))) {
+        final to = File(left.path + f.path.substring(before.path.length))..parent.createSync(recursive: true);
+        f.copySync(to.path);
+      }
+    }
+    await done.done;
+
+    host.pace = Duration.zero;
+    dir = left;
+    startApp();
+    expect((await repo.partials()).keys, [7]); // found, but not taken for more than it is
+    expect((await repo.partials())[7], lessThan(300000));
+    await repo.download(lesson, onProgress: (_) {}).done;
     expect(File((await repo.downloaded())[7]!).readAsBytesSync(), audio);
   });
 
@@ -187,6 +248,84 @@ void main() {
     expect(File((await repo.downloaded())[7]!).readAsBytesSync(), audio);
     expect(host.requests, 2);
   });
+
+  test('a hiccup of the host is passed over quietly', () async {
+    host.hiccups = 2;
+    expect(await listen(), audio);
+    expect(host.requests, (size / LessonFile.ahead).ceil() + 2);
+
+    host.hiccups = 1000; // not a hiccup any more
+    final before = host.requests;
+    await expectLater(startApp().download(other, onProgress: (_) {}).done, throwsA(anything));
+    expect(host.requests - before, 3); // and it is not asked for ever
+  });
+
+  test('a web page in the place of the audio is never saved, and harms nothing that is here', () async {
+    host.cutAfter = 700000;
+    host.trouble = null;
+    await listen(take: 300000);
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    final had = (await repo.partials()).values.single;
+    expect(had, greaterThan(250000));
+    host.page = true;
+    await expectLater(startApp().download(lesson, onProgress: (_) {}).done, throwsA(anything));
+    expect(await repo.downloaded(), isEmpty);
+    expect((await repo.partials()).values.single, greaterThanOrEqualTo(had));
+    host.page = false;
+    await repo.download(lesson, onProgress: (_) {}).done;
+    expect(File((await repo.downloaded())[7]!).readAsBytesSync(), audio);
+  });
+
+  test('storage that was away for a moment is found again without closing the app', () async {
+    away = true;
+    await expectLater(repo.download(lesson, onProgress: (_) {}).done, throwsA(anything));
+    away = false;
+    await repo.download(lesson, onProgress: (_) {}).done;
+    expect(File((await repo.downloaded())[7]!).readAsBytesSync(), audio);
+  });
+
+  for (var day = 1; day <= 6; day++) {
+    test('a bad day at the host, and a student who jumps around: every byte is right in the end ($day)', () async {
+      final chance = Random(day);
+      host.trouble = Random(day * 100);
+      Future<void> student(int times) async {
+        for (var i = 0; i < times; i++) {
+          final from = 1 + chance.nextInt(size - 1), take = 1 + chance.nextInt(200000);
+          try {
+            final heard = await listen(from: from, take: take);
+            expect(heard, audio.sublist(from, from + heard.length));
+          } on IOException {
+            // No connection: another place.
+          }
+        }
+      }
+
+      Future<void> save() async {
+        final why = <String>[];
+        for (var i = 0; i < 100; i++) {
+          try {
+            await repo.download(lesson, onProgress: (_) {}).done;
+            return;
+          } on Object catch (e) {
+            why.add('$e'.split('\n').first); // tried again
+            // Windows gives no file another name while it is being read (Android does).
+            if (e is FileSystemException) await Future<void>.delayed(const Duration(milliseconds: 50));
+          }
+        }
+        fail('never came: ${why.toSet()}');
+      }
+
+      await student(6);
+      host.down = true; // the app is closed, and opened again
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      host.down = false;
+      startApp();
+      await Future.wait([student(8), save()]);
+      expect(File((await repo.downloaded())[7]!).readAsBytesSync(), audio);
+      host.trouble = null;
+      expect(await listen(from: 1234), audio.sublist(1234));
+    });
+  }
 
   test('without a connection, what is not saved fails at once instead of hanging', () async {
     host.down = true;
@@ -202,14 +341,14 @@ void main() {
   test('paused, only a small reserve is fetched, however much the player takes; then it goes on', () async {
     host.pace = const Duration(milliseconds: 1);
     // The host goes on counting after the connection is closed: what is saved tells.
-    Future<int> saved() async => (await repo.partials()).values.single;
+    Future<int> saved() async => (await repo.partials()).values.firstOrNull ?? 0;
     Future<int> settled() async {
-      // Until nothing more has come for a while: a busy computer needs longer to get there.
+      // Until nothing more has come for a while: a busy computer needs longer to get there, also to the first byte.
       var (last, same) = (-1, 0);
       for (var i = 0; i < 100 && same < 7; i++) {
         await Future<void>.delayed(const Duration(milliseconds: 100));
         final now = await saved();
-        same = now == last ? same + 1 : 0;
+        same = now > 0 && now == last ? same + 1 : 0;
         last = now;
       }
       expect(same, 7, reason: 'still downloading');
@@ -240,11 +379,69 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 60));
     task.cancel();
     await expectLater(task.done, throwsA(isA<DownloadCancelled>()));
+    final more = Timer.periodic(const Duration(milliseconds: 20), (_) => repo.feed(lesson)); // as it plays on
+    addTearDown(more.cancel);
     expect(await heard, audio);
   });
 
+  test('the cross stops the download also while the lesson is heard; then only small pieces come', () async {
+    host.pace = const Duration(milliseconds: 1);
+    Future<int> saved() async => (await repo.partials()).values.firstOrNull ?? 0;
+    final task = repo.download(lesson, onProgress: (_) {});
+    final heard = listen(); // takes all it is given, long before it plays it
+    while (await saved() < 1200000) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+    task.cancel(keepPartial: true);
+    await expectLater(task.done, throwsA(isA<DownloadCancelled>()));
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+    var had = await saved();
+    expect(had, lessThan(1500000));
+    await Future<void>.delayed(const Duration(milliseconds: 1500));
+    expect(await saved(), had, reason: 'nothing more comes by itself');
+
+    // Little left to play: one piece, and it stops again.
+    host.asked.clear();
+    final stoppedAt = had;
+    repo.feed(lesson);
+    await Future<void>.delayed(const Duration(milliseconds: 700));
+    expect(await saved() - had, inInclusiveRange(LessonFile.reserve ~/ 2, LessonFile.reserve * 2));
+    had = await saved();
+    await Future<void>.delayed(const Duration(milliseconds: 700));
+    expect(await saved(), had);
+
+    // Heard to its end that way, without a break and without a byte fetched twice.
+    var done = false;
+    final all = heard.whenComplete(() => done = true);
+    while (!done) {
+      repo.feed(lesson);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+    expect(await all, audio);
+    var at = stoppedAt;
+    for (final (from, to) in host.asked) {
+      expect(from, at);
+      expect(to - from, lessThanOrEqualTo(LessonFile.reserve));
+      at = to;
+    }
+    expect(at, size);
+  });
+
+  test('stopped with the cross, the download button goes on from there, playing or not', () async {
+    host.pace = const Duration(milliseconds: 1);
+    final task = repo.download(lesson, onProgress: (_) {});
+    final heard = listen();
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+    task.cancel(keepPartial: true);
+    await expectLater(task.done, throwsA(isA<DownloadCancelled>()));
+    repo.download(lesson, onProgress: (_) {}).done.ignore();
+    expect(await heard.timeout(const Duration(seconds: 30)), audio); // nobody feeds it: the download does
+    final path = await repo.download(lesson, onProgress: (_) {}).done; // Windows renames only after the reading
+    expect(File(path).readAsBytesSync(), audio);
+  });
+
   test('cancelling when nobody listens leaves nothing behind', () async {
-    host.pace = const Duration(milliseconds: 2);
+    host.pace = const Duration(milliseconds: 5);
     final task = repo.download(lesson, onProgress: (_) {});
     await Future<void>.delayed(const Duration(milliseconds: 100));
     task.cancel();

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' show Random;
 
 import 'package:dio/dio.dart';
 
@@ -17,22 +18,31 @@ import 'lesson_file.dart';
 /// (the memory card, the hidden folder of the first versions) are found and used as well.
 class DownloadsRepositoryImpl implements DownloadsRepository {
   /// [urisFor] gives every address of a lesson, in the order to try them.
-  DownloadsRepositoryImpl({required this.urisFor, required this.homes, required this.lessons, Dio? dio})
-    : _dio =
-          dio ??
-          Dio(
-            BaseOptions(
-              connectTimeout: const Duration(seconds: 20),
-              // No bytes for this long (lost connection): fail instead of waiting forever.
-              receiveTimeout: const Duration(seconds: 30),
-            ),
-          );
+  DownloadsRepositoryImpl({
+    required this.urisFor,
+    required this.homes,
+    required this.lessons,
+    this.pauses = const [Duration(milliseconds: 500), Duration(seconds: 2)],
+    Dio? dio,
+  }) : _dio =
+           dio ??
+           Dio(
+             BaseOptions(
+               connectTimeout: const Duration(seconds: 20),
+               // No bytes for this long (lost connection): fail instead of waiting forever.
+               receiveTimeout: const Duration(seconds: 30),
+             ),
+           );
 
   final List<Uri> Function(String file) urisFor;
 
   /// Asked every time: the student may choose another place, or take the card out.
   final Future<List<Directory>> Function() homes;
   final Future<List<Lesson>> Function() lessons;
+
+  /// After a hiccup of the host it is asked again this much later, and up to half as much again: so many
+  /// phones do not come back all at the same moment.
+  final List<Duration> pauses;
   final Dio _dio;
   final _changes = StreamController<({int lesson, double progress, String? path})>.broadcast();
 
@@ -48,7 +58,12 @@ class DownloadsRepositoryImpl implements DownloadsRepository {
   @override
   Stream<({int lesson, double progress, String? path})> get changes => _changes.stream;
 
-  Future<LessonFile> _fileOf(Lesson lesson) => _files[lesson.localName] ??= () async {
+  Future<LessonFile> _fileOf(Lesson lesson) => _files[lesson.localName] ??= _open(lesson).onError((e, trace) {
+    _files.remove(lesson.localName); // the storage may be back the next time
+    return Future.error(e!, trace);
+  });
+
+  Future<LessonFile> _open(Lesson lesson) async {
     final path = await _placeOf(lesson);
     File(path).parent.createSync(recursive: true);
     return LessonFile.open(
@@ -57,7 +72,7 @@ class DownloadsRepositoryImpl implements DownloadsRepository {
       fetch: (from, to, token) => _request(lesson, from, to, token),
       onChange: (f) => _changes.add((lesson: lesson.id, progress: f.progress, path: f.complete ? f.path : null)),
     );
-  }();
+  }
 
   /// Where it already is, whole or in part; otherwise where new ones go.
   Future<String> _placeOf(Lesson lesson) async {
@@ -152,6 +167,9 @@ class DownloadsRepositoryImpl implements DownloadsRepository {
   }
 
   @override
+  void feed(Lesson lesson) => _files[lesson.localName]?.then((f) => f.feed()).ignore();
+
+  @override
   DownloadTask download(Lesson lesson, {required void Function(double progress) onProgress}) {
     LessonFill? fill;
     var cancelled = false, keep = true;
@@ -170,11 +188,15 @@ class DownloadsRepositoryImpl implements DownloadsRepository {
         cancelled = true;
         keep = keepPartial;
         fill?.cancel();
+        // Also when it is heard: the player would take the rest of it.
+        if (_playing == lesson) _playing = null;
+        _fileOf(lesson).then((f) => lesson == _playing ? null : f.spare()).ignore();
       },
     );
   }
 
-  /// Ask each address in turn for the bytes `[from, to)` of the lesson.
+  /// Ask each address in turn for the bytes `[from, to)` of the lesson. When a host has a hiccup, all of
+  /// them again after a pause; without a connection it fails at once.
   Future<({int start, int? size, Stream<List<int>> bytes})> _request(
     Lesson lesson,
     int from,
@@ -182,27 +204,50 @@ class DownloadsRepositoryImpl implements DownloadsRepository {
     CancelToken token,
   ) async {
     final uris = urisFor(lesson.audioFile);
-    for (final uri in uris) {
-      try {
-        final response = await _dio.getUri<ResponseBody>(
-          uri,
-          cancelToken: token,
-          options: Options(responseType: ResponseType.stream, headers: {'range': 'bytes=$from-${to - 1}'}),
-        );
-        final ranged = response.statusCode == HttpStatus.partialContent;
-        return (
-          start: ranged ? from : 0,
-          // Only the end of the header is used ("bytes 5-9/10").
-          size: ranged
-              ? int.tryParse(response.headers.value(HttpHeaders.contentRangeHeader)?.split('/').last ?? '')
-              : int.tryParse(response.headers.value(Headers.contentLengthHeader) ?? ''),
-          bytes: response.data!.stream.cast<List<int>>(),
-        );
-      } on DioException catch (e) {
-        if (CancelToken.isCancel(e) || uri == uris.last) rethrow;
+    for (var round = 0; ; round++) {
+      Object? error;
+      var hiccup = false;
+      for (final uri in uris) {
+        try {
+          return await _ask(uri, from, to, token);
+        } on DioException catch (e) {
+          if (CancelToken.isCancel(e)) rethrow;
+          error = e;
+          hiccup |= switch (e.response?.statusCode ?? 0) {
+            408 || 429 || >= 500 => true,
+            _ => false,
+          };
+        }
       }
+      if (!hiccup || round == pauses.length) throw error ?? StateError('no address');
+      await Future<void>.delayed(pauses[round] * (1 + _random.nextDouble() / 2));
     }
-    throw StateError('no address');
+  }
+
+  static final _random = Random();
+  static final _range = RegExp(r'^bytes (\S+)-\d+/(\d+)$');
+
+  Future<({int start, int? size, Stream<List<int>> bytes})> _ask(Uri uri, int from, int to, CancelToken token) async {
+    final response = await _dio.getUri<ResponseBody>(
+      uri,
+      cancelToken: token,
+      options: Options(responseType: ResponseType.stream, headers: {'range': 'bytes=$from-${to - 1}'}),
+    );
+    final ranged = response.statusCode == HttpStatus.partialContent;
+    final range = _range.firstMatch(response.headers.value(HttpHeaders.contentRangeHeader) ?? '');
+    final start = int.tryParse(range?.group(1) ?? '') ?? from;
+    final size = ranged ? range?.group(2) : response.headers.value(Headers.contentLengthHeader);
+    final type = response.headers.value(Headers.contentTypeHeader) ?? '';
+    // Another piece than the one asked for, or a web page that says "not here": never to be saved.
+    if (ranged ? start != from : type.startsWith('text/') || type.contains('json')) {
+      response.data!.stream.listen(null).cancel().ignore();
+      throw DioException.badResponse(
+        statusCode: response.statusCode!,
+        requestOptions: response.requestOptions,
+        response: response,
+      );
+    }
+    return (start: ranged ? from : 0, size: int.tryParse(size ?? ''), bytes: response.data!.stream.cast<List<int>>());
   }
 
   @override
@@ -213,7 +258,7 @@ class DownloadsRepositoryImpl implements DownloadsRepository {
     final all = await homes();
     final lesson = [
       for (final home in all) ..._in(home, await _names()).entries,
-    ].where((e) => e.key == path).firstOrNull?.value;
+    ].where((e) => e.key == path.replaceAll(r'\', '/')).firstOrNull?.value;
     _files.remove(lesson?.localName);
     // Also its copy, when it is on its way to the new folder.
     for (final f in [

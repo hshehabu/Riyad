@@ -114,6 +114,26 @@ class LessonFile {
     if (_wanted() == null) _connection?.cancel();
   }
 
+  /// The student stopped the download. The player gets what is here, and from the network only what it
+  /// asks for with [feed]; without this it would go on taking the lesson to its end.
+  void spare() {
+    _held = true;
+    for (final reader in _readers) {
+      reader.limit = reader.at;
+    }
+    if (_wanted() == null) _connection?.cancel();
+  }
+
+  /// The player has little left to play: another [reserve] for it, once the last one is used up.
+  void feed() {
+    if (!_held || _complete) return;
+    for (final reader in _readers) {
+      if (reader.at + _piece > reader.limit) reader.limit = reader.at + reserve;
+    }
+    _start();
+    _tell();
+  }
+
   /// It plays again.
   void release() {
     if (!_held) return;
@@ -191,7 +211,7 @@ class LessonFile {
       _start();
       if (_work == null && _held && !_complete && _here.missing(0, _size) != null) {
         _error = null;
-        await _news.future; // until it plays again
+        await _news.future; // until it plays again, or needs more
         continue;
       }
       if (_work == null) {
@@ -237,6 +257,8 @@ class LessonFile {
   }
 
   Future<void> _run() async {
+    // Before any byte: a part without a map counts as whole up to its length, also with a gap in it.
+    if (!_map.existsSync()) await _saveMap();
     final out = await _part.open(mode: FileMode.append); // writes anywhere, keeps what is there
     try {
       while (true) {
@@ -251,7 +273,7 @@ class LessonFile {
         }
       }
     } finally {
-      await out.close();
+      await out.flush().whenComplete(out.close);
       if (_here.missing(0, _size) == null) {
         _finish();
       } else {
@@ -264,7 +286,7 @@ class LessonFile {
     var to = _here.nextAfter(from, _size);
     // Only looking ahead: ask for a piece, so that no bytes on their way are thrown away.
     final piece = _fills.isEmpty;
-    if (piece) to = math.min(to, from + ahead);
+    if (piece) to = math.min(to, from + (_held ? reserve : ahead));
     final token = _connection = CancelToken();
     try {
       final got = await _fetch(from, to, token);
@@ -292,6 +314,7 @@ class LessonFile {
         }
         if ((unsaved += bytes.length) >= _saveEvery) {
           unsaved = 0;
+          await out.flush(); // on the disk before it counts: the battery may die
           await _saveMap();
         }
         for (final fill in _fills.toList()) {
@@ -346,7 +369,7 @@ class _Reader {
   _Reader(this.at) : limit = at + LessonFile.reserve;
   int at;
 
-  /// How far it may go while the player is paused.
+  /// How far it may go while the player is paused, or the download was stopped.
   int limit;
 }
 

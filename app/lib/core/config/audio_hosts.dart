@@ -21,6 +21,7 @@ class AudioHosts {
           Dio(BaseOptions(connectTimeout: const Duration(seconds: 15), receiveTimeout: const Duration(seconds: 15)));
 
   static const _key = 'audio.hosts.v1';
+  static const _checkedKey = 'audio.hosts.checked.v1';
 
   final SharedPreferencesWithCache _prefs;
   final Dio _dio;
@@ -31,8 +32,16 @@ class AudioHosts {
       Uri.parse(base).resolve(file),
   ];
 
-  /// Fetch the current list. Offline or unreadable: the remembered one stays.
-  Future<void> refresh() async {
+  /// [refresh], but not at every start of the app: the list hardly ever changes, and the website has its
+  /// limits too. When a lesson cannot be loaded, [refresh] itself is asked at once.
+  Future<void> refreshAtStart() async {
+    final now = DateTime.now().millisecondsSinceEpoch, last = _prefs.getInt(_checkedKey) ?? 0;
+    if ((now - last).abs() < const Duration(hours: 12).inMilliseconds) return;
+    if (await refresh()) await _prefs.setInt(_checkedKey, now);
+  }
+
+  /// Fetch the current list; whether it came. Offline or unreadable: the remembered one stays.
+  Future<bool> refresh() async {
     try {
       final response = await _dio.get<String>(
         AudioConfig.hostsFile,
@@ -40,8 +49,9 @@ class AudioHosts {
       );
       final hosts = parse(response.data ?? '');
       if (hosts.isNotEmpty) await _prefs.setStringList(_key, hosts);
+      return hosts.isNotEmpty;
     } on Exception {
-      // next time
+      return false; // next time
     }
   }
 

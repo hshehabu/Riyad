@@ -11,6 +11,9 @@ abstract interface class AudioPlayerRepository {
   Stream<Duration> get cutOffStream;
 
   Duration get position;
+
+  /// The engine holds the sound up to this place, ready to be played.
+  Duration get buffered;
   Duration? get duration;
   bool get playing;
 

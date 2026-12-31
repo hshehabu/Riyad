@@ -66,6 +66,9 @@ class JustAudioPlayerRepository implements AudioPlayerRepository {
   Duration get position => _stopped ? _lastPosition : _player.position;
 
   @override
+  Duration get buffered => _player.bufferedPosition;
+
+  @override
   Duration? get duration => _player.duration;
 
   @override

@@ -16,6 +16,17 @@ const CORS = {
   'access-control-expose-headers': 'Content-Length, Content-Range, Accept-Ranges, ETag',
 };
 
+// R2 now and then fails a read for a moment (the "uncaught exception" 500s in the metrics):
+// one more try after a short pause almost always works.
+async function twice(read) {
+  try {
+    return await read();
+  } catch {
+    await new Promise((done) => setTimeout(done, 200));
+    return read();
+  }
+}
+
 export default {
   async fetch(request, env) {
     if (request.method === 'OPTIONS') return new Response(null, { headers: CORS });
@@ -34,11 +45,11 @@ export default {
     try {
       object =
         request.method === 'HEAD'
-          ? await env.AUDIO.head(key)
-          : await env.AUDIO.get(key, { range: request.headers, onlyIf: request.headers });
+          ? await twice(() => env.AUDIO.head(key))
+          : await twice(() => env.AUDIO.get(key, { range: request.headers, onlyIf: request.headers }));
     } catch (error) {
       // R2 throws when the piece asked for lies past the end of the file.
-      const file = wantsRange ? await env.AUDIO.head(key) : null;
+      const file = wantsRange ? await twice(() => env.AUDIO.head(key)) : null;
       const from = Number(/^bytes=(\d+)-/.exec(request.headers.get('range') ?? '')?.[1] ?? -1);
       if (file === null || from < file.size) throw error;
       return new Response(null, { status: 416, headers: { ...CORS, 'content-range': `bytes */${file.size}` } });
