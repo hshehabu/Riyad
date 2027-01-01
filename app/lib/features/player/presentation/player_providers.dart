@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:ui' show Locale;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/app_config.dart';
 import '../../../core/config/audio_hosts.dart';
+import '../../../l10n/gen/app_localizations.dart';
 import '../../downloads/domain/entities/download_status.dart';
 import '../../downloads/presentation/downloads_providers.dart';
 import '../../lessons/domain/entities/lesson.dart';
@@ -171,7 +173,13 @@ class PlayerController extends Notifier<NowPlaying> implements RemoteControls {
     final localPath = downloads.localPath(lesson.id);
     final uri = localPath != null ? Uri.file(localPath) : await ref.read(downloadsRepositoryProvider).listenUri(lesson);
     if (state.lesson != lesson) return;
-    final track = ref.read(buildAudioTrackProvider)(lesson, uri);
+    final t = lookupAppLocalizations(Locale(ref.read(settingsProvider).languageCode));
+    final track = ref.read(buildAudioTrackProvider)(
+      lesson,
+      uri,
+      title: [t.lessonN(lesson.number), ?(lesson.isIntroduction ? t.introduction : lesson.babName)].join(' · '),
+      teacher: t.teacher,
+    );
     final start = ref.read(resumePositionProvider)(ref.read(progressProvider), lesson.id, lesson.duration);
     try {
       await _audio.load(track, start: start);

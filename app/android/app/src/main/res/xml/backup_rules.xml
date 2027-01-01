@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and older. What Google keeps for a new phone or a new install: the progress, bookmarks and settings.
+     Without the lessons, which are fetched again: over 25 MB nothing at all would be kept. -->
+<full-backup-content>
+    <exclude domain="root" path="app_flutter/lessons/"/>
+</full-backup-content>

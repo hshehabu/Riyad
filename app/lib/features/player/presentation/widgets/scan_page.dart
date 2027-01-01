@@ -32,6 +32,7 @@ class ScanPage extends StatefulWidget {
     this.fitWidth = false,
     this.onTap,
     this.marks,
+    this.line,
   });
 
   final PdfDocument document;
@@ -44,6 +45,9 @@ class ScanPage extends StatefulWidget {
   /// Painted over the page: the words searched for.
   final CustomPainter? marks;
 
+  /// Where the reading starts, as a share of the height: a page higher than its room ([fitWidth]) opens there.
+  final double? line;
+
   static const maxZoom = 5.0, doubleTapZoom = 2.5;
 
   @override
@@ -55,6 +59,9 @@ class _ScanPageState extends State<ScanPage> with TickerProviderStateMixin {
 
   /// The corner of the page in the view.
   Offset _at = Offset.zero;
+
+  /// Still to be brought to [ScanPage.line].
+  late bool _toLine = widget.fitWidth && widget.line != null;
 
   // As laid out last.
   Size _room = Size.zero, _base = Size.zero;
@@ -89,6 +96,7 @@ class _ScanPageState extends State<ScanPage> with TickerProviderStateMixin {
       _still();
       _zoom = 1;
       _at = Offset.zero;
+      _toLine = widget.fitWidth && widget.line != null;
       _blur();
     }
   }
@@ -270,6 +278,11 @@ class _ScanPageState extends State<ScanPage> with TickerProviderStateMixin {
               _room = box.biggest;
               _inset = scanInset(widget.fitWidth) * (1 - widget.focus.value);
               _base = scanSize(_scan, _inset.deflateSize(_room), fitWidth: widget.fitWidth);
+              if (_toLine) {
+                // A little below the top, so that the line before it shows too.
+                _at = Offset(0, _room.height * .2 - widget.line! * _base.height);
+                _toLine = false;
+              }
               final at = _kept(_at);
               return Stack(
                 children: [

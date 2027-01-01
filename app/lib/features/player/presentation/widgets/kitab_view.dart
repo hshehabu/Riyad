@@ -35,7 +35,8 @@ void warmUpKitab() {
 ///
 /// - Zoom and move as in any PDF reader (see [ScanPage]).
 /// - Tap the page: [onTap] (the lesson page toggles focus mode).
-/// - [fitWidth] (landscape): the page fills the width and scrolls vertically.
+/// - [fitWidth] (landscape): the page fills the width and scrolls vertically; the start page opens
+///   at the line where the Sheikh begins.
 /// - [focus]: 0 → 1 as focus mode opens. At 1 only the page itself is left: no border,
 ///   padding, desk colour or buttons.
 class KitabView extends StatefulWidget {
@@ -154,6 +155,7 @@ class KitabViewState extends State<KitabView> {
                       ),
                       border: p.border,
                       fitWidth: widget.fitWidth,
+                      line: widget.firstPage + i == widget.startPage ? widget.startLine?.top : null,
                       onTap: widget.onTap,
                     ),
                   ),

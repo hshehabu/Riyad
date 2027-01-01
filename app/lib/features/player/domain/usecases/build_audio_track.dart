@@ -2,15 +2,15 @@ import '../../../../core/config/app_config.dart';
 import '../../../lessons/domain/entities/lesson.dart';
 import '../entities/playback.dart';
 
-/// What the player and the lock screen need to play a lesson from [uri].
+/// What the player needs to play a lesson from [uri], and the lock screen to say so.
 class BuildAudioTrack {
   const BuildAudioTrack();
 
-  AudioTrack call(Lesson lesson, Uri uri) => AudioTrack(
+  AudioTrack call(Lesson lesson, Uri uri, {required String title, required String teacher}) => AudioTrack(
     id: '${lesson.id}',
     uri: uri,
-    title: ['الدرس ${lesson.number}', ?lesson.babName].join(' · '),
-    subtitle: 'الشيخ محمد زين آدم',
+    title: title,
+    subtitle: teacher,
     picture: ContentConfig.nowPlayingAsset,
     duration: lesson.duration,
   );

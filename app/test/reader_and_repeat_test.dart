@@ -57,6 +57,9 @@ class _Audio extends Fake implements AudioPlayerRepository {
   final log = <String>[];
   final starts = <Duration>[];
 
+  /// What the lock screen says.
+  String? shown;
+
   /// Loading waits for it.
   Completer<void>? gate;
   @override
@@ -76,6 +79,7 @@ class _Audio extends Fake implements AudioPlayerRepository {
   Future<void> load(AudioTrack track, {Duration start = Duration.zero}) async {
     await gate?.future;
     log.add('load ${track.id}');
+    shown = '${track.title} | ${track.subtitle}';
     starts.add(start);
   }
 
@@ -409,6 +413,65 @@ void main() {
     await settle(14);
     expect(find.byType(KitabReaderPage), findsNothing);
     expect(find.text('Page 43'), findsOneWidget);
+
+    // A lesson that starts low on its page: on its side the page opens at the line, also when the
+    // phone is turned with the page open; upright the whole page is seen.
+    tester.view.physicalSize = const Size(1300, 640);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        locale: const Locale('en'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: OrientationBuilder(
+          builder: (_, turned) => Scaffold(
+            body: KitabView(
+              startPage: 41,
+              startLine: (top: .6, bottom: .64),
+              focus: kAlwaysDismissedAnimation,
+              fitWidth: turned == Orientation.landscape,
+            ),
+          ),
+        ),
+      ),
+    );
+    await settle();
+    double line() {
+      final page = tester.getRect(find.byType(PdfPageView));
+      return page.top + page.height * .6;
+    }
+
+    expect(line(), inInclusiveRange(20, 160));
+    tester.view.physicalSize = const Size(640, 1300);
+    await settle();
+    expect(tester.getRect(find.byType(PdfPageView)).top, greaterThanOrEqualTo(0));
+    tester.view.physicalSize = const Size(1300, 640);
+    await settle();
+    expect(line(), inInclusiveRange(20, 160));
     expect(tester.takeException(), isNull);
+  });
+
+  test('the lock screen speaks the language of the app', () async {
+    for (final (code, says) in [
+      ('am', 'ክፍል ${first.number}'),
+      ('ar', 'الدرس ${first.number}'),
+      ('en', 'Lesson ${first.number}'),
+    ]) {
+      final audio = _Audio();
+      final c = ProviderContainer(
+        overrides: [
+          preferencesProvider.overrideWithValue(_Prefs()),
+          lessonsProvider.overrideWith((ref) async => lessons),
+          audioPlayerRepositoryProvider.overrideWithValue(audio),
+          downloadsProvider.overrideWith(_NoDownloads.new),
+        ],
+      );
+      addTearDown(c.dispose);
+      c.read(settingsProvider.notifier).setLanguage(code);
+      await c.read(playerProvider.notifier).open(first);
+      expect(audio.shown, startsWith(says));
+      expect(audio.shown, endsWith(lookupAppLocalizations(Locale(code)).teacher));
+    }
   });
 }
