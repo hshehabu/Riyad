@@ -274,4 +274,45 @@ class AppLocalizationsAm extends AppLocalizations {
 
   @override
   String get undo => 'መልስ';
+
+  @override
+  String get updateOffered => 'አዲስ እትም ወጥቷል';
+
+  @override
+  String get updateNow => 'አዘምን';
+
+  @override
+  String get updateDownloading => 'አዲሱ እትም እየወረደ ነው';
+
+  @override
+  String get updateReady => 'አዲሱ እትም ዝግጁ ነው';
+
+  @override
+  String get updateRestart => 'እንደገና ክፈት';
+
+  @override
+  String updateDaysLeft(int n) {
+    return 'ለማዘመን $n ቀን ቀርቷል';
+  }
+
+  @override
+  String get updateRequired => 'ለመቀጠል መተግበሪያውን ያዘምኑ';
+
+  @override
+  String get updateKeeps => 'የደረሱበት ቦታና የወረዱት ክፍሎች አይጠፉም።';
+
+  @override
+  String get whatsNew => 'ምን አዲስ ነገር አለ?';
+
+  @override
+  String get newSaved => 'የሚያዳምጡት ክፍል በስልክዎ ላይ ይቀመጣል፤ በኋላ ያለ ኢንተርኔት ያዳምጡታል';
+
+  @override
+  String get newStop => 'ማውረድ ሲያቆሙ ወዲያውኑ ይቆማል';
+
+  @override
+  String get newUpdates => 'አዲስ እትም ሲወጣ እዚሁ ይነገርዎታል';
+
+  @override
+  String get understood => 'እሺ';
 }

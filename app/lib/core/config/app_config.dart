@@ -34,6 +34,20 @@ abstract final class AudioConfig {
   static const retrySaving = Duration(seconds: 20);
 }
 
+abstract final class AppInfo {
+  /// The same as in pubspec.yaml (a test compares them).
+  static const version = '1.3.0';
+}
+
+abstract final class UpdateConfig {
+  /// Which versions of every app are the latest, and which are too old (see UpdateNotice). It lives in the basmah
+  /// repo, public/updates.json.
+  static const file = 'https://basmah-org.vercel.app/updates.json';
+
+  /// This app's entry in [file].
+  static const key = AudioConfig.hostsKey;
+}
+
 abstract final class ContentConfig {
   /// The folder of the downloads, as seen in the phone's file manager.
   static const folder = 'رياض الصالحين';

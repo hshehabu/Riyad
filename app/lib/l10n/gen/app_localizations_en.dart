@@ -282,4 +282,52 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get undo => 'Undo';
+
+  @override
+  String get updateOffered => 'A new version is ready';
+
+  @override
+  String get updateNow => 'Update';
+
+  @override
+  String get updateDownloading => 'Downloading the new version';
+
+  @override
+  String get updateReady => 'The new version is downloaded';
+
+  @override
+  String get updateRestart => 'Restart';
+
+  @override
+  String updateDaysLeft(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n days left to update',
+      one: '1 day left to update',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get updateRequired => 'Update the app to continue';
+
+  @override
+  String get updateKeeps => 'Your progress and downloaded lessons stay.';
+
+  @override
+  String get whatsNew => 'What\'s new';
+
+  @override
+  String get newSaved =>
+      'What you listen to is saved on your phone, to hear again without internet';
+
+  @override
+  String get newStop => 'Stopping a download works at once';
+
+  @override
+  String get newUpdates => 'You are told here when a new version is out';
+
+  @override
+  String get understood => 'OK';
 }

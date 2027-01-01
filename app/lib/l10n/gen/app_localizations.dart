@@ -567,6 +567,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Undo'**
   String get undo;
+
+  /// No description provided for @updateOffered.
+  ///
+  /// In en, this message translates to:
+  /// **'A new version is ready'**
+  String get updateOffered;
+
+  /// No description provided for @updateNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Update'**
+  String get updateNow;
+
+  /// No description provided for @updateDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading the new version'**
+  String get updateDownloading;
+
+  /// No description provided for @updateReady.
+  ///
+  /// In en, this message translates to:
+  /// **'The new version is downloaded'**
+  String get updateReady;
+
+  /// No description provided for @updateRestart.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart'**
+  String get updateRestart;
+
+  /// No description provided for @updateDaysLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 day left to update} other{{n} days left to update}}'**
+  String updateDaysLeft(int n);
+
+  /// No description provided for @updateRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Update the app to continue'**
+  String get updateRequired;
+
+  /// No description provided for @updateKeeps.
+  ///
+  /// In en, this message translates to:
+  /// **'Your progress and downloaded lessons stay.'**
+  String get updateKeeps;
+
+  /// No description provided for @whatsNew.
+  ///
+  /// In en, this message translates to:
+  /// **'What\'s new'**
+  String get whatsNew;
+
+  /// No description provided for @newSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'What you listen to is saved on your phone, to hear again without internet'**
+  String get newSaved;
+
+  /// No description provided for @newStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopping a download works at once'**
+  String get newStop;
+
+  /// No description provided for @newUpdates.
+  ///
+  /// In en, this message translates to:
+  /// **'You are told here when a new version is out'**
+  String get newUpdates;
+
+  /// No description provided for @understood.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get understood;
 }
 
 class _AppLocalizationsDelegate

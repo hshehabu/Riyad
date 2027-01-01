@@ -77,5 +77,18 @@
   "noBookmarks": "ዕልባት የለም",
   "deleteBookmark": "ዕልባቱን ሰርዝ",
   "bookmarkDeleted": "ዕልባቱ ተሰርዟል",
-  "undo": "መልስ"
+  "undo": "መልስ",
+  "updateOffered": "አዲስ እትም ወጥቷል",
+  "updateNow": "አዘምን",
+  "updateDownloading": "አዲሱ እትም እየወረደ ነው",
+  "updateReady": "አዲሱ እትም ዝግጁ ነው",
+  "updateRestart": "እንደገና ክፈት",
+  "updateDaysLeft": "ለማዘመን {n} ቀን ቀርቷል",
+  "updateRequired": "ለመቀጠል መተግበሪያውን ያዘምኑ",
+  "updateKeeps": "የደረሱበት ቦታና የወረዱት ክፍሎች አይጠፉም።",
+  "whatsNew": "ምን አዲስ ነገር አለ?",
+  "newSaved": "የሚያዳምጡት ክፍል በስልክዎ ላይ ይቀመጣል፤ በኋላ ያለ ኢንተርኔት ያዳምጡታል",
+  "newStop": "ማውረድ ሲያቆሙ ወዲያውኑ ይቆማል",
+  "newUpdates": "አዲስ እትም ሲወጣ እዚሁ ይነገርዎታል",
+  "understood": "እሺ"
 }

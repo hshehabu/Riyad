@@ -11,6 +11,10 @@ import '../features/player/presentation/pages/lesson_page.dart';
 import '../features/reminder/presentation/reminder_providers.dart';
 import '../features/settings/presentation/settings_providers.dart';
 import '../features/study/presentation/study_providers.dart';
+import '../features/updates/update_gate.dart';
+import '../features/updates/updates.dart';
+import '../features/updates/whats_new.dart';
+import '../core/storage/preferences_provider.dart';
 import '../l10n/gen/app_localizations.dart';
 import 'theme/app_theme.dart';
 
@@ -18,7 +22,10 @@ import 'theme/app_theme.dart';
 final routeObserver = RouteObserver<ModalRoute<void>>();
 
 class RiyadApp extends ConsumerStatefulWidget {
-  const RiyadApp({super.key});
+  const RiyadApp({super.key, this.news = false});
+
+  /// Just updated: what is new is shown.
+  final bool news;
 
   @override
   ConsumerState<RiyadApp> createState() => _RiyadAppState();
@@ -27,19 +34,33 @@ class RiyadApp extends ConsumerStatefulWidget {
 class _RiyadAppState extends ConsumerState<RiyadApp> {
   final _navigator = GlobalKey<NavigatorState>();
   StreamSubscription<void>? _reminderTaps;
+  late final _resumed = AppLifecycleListener(onResume: _checkForUpdate);
 
   @override
   void initState() {
     super.initState();
+    _resumed;
     final reminder = ref.read(reminderNotificationsProvider);
-    if (reminder == null) return;
-    _reminderTaps = reminder.taps.listen((_) => _openNextLesson());
-    if (reminder.takeLaunch()) WidgetsBinding.instance.addPostFrameCallback((_) => _openNextLesson());
+    final reminded = reminder?.takeLaunch() ?? false;
+    _reminderTaps = reminder?.taps.listen((_) => _openNextLesson());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      // Someone who tapped the reminder came for the lesson: what is new waits for the next start.
+      reminded ? _openNextLesson() : _showNews();
+      _checkForUpdate();
+    });
   }
+
+  void _showNews() {
+    final context = _navigator.currentContext;
+    if (widget.news && context != null) unawaited(WhatsNew.show(context, ref.read(preferencesProvider)));
+  }
+
+  void _checkForUpdate() => unawaited(ref.read(updatesProvider.notifier).check());
 
   @override
   void dispose() {
     _reminderTaps?.cancel();
+    _resumed.dispose();
     super.dispose();
   }
 
@@ -75,6 +96,7 @@ class _RiyadAppState extends ConsumerState<RiyadApp> {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
+      builder: (_, child) => UpdateGate(child: child!),
       home: const HomePage(),
     );
   }

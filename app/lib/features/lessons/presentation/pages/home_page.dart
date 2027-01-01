@@ -14,6 +14,7 @@ import '../../../player/presentation/player_providers.dart';
 import '../../../player/presentation/widgets/mini_player.dart';
 import '../../../progress/presentation/progress_providers.dart';
 import '../../../settings/presentation/pages/settings_page.dart';
+import '../../../updates/update_card.dart';
 import '../providers/lessons_providers.dart';
 import '../widgets/continue_card.dart';
 import '../widgets/kitab_tile.dart';
@@ -207,6 +208,11 @@ class _HomePageState extends ConsumerState<HomePage> with RouteAware {
                       controller: _scroll,
                       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                       slivers: [
+                        if (!searching)
+                          const SliverPadding(
+                            padding: EdgeInsets.fromLTRB(20, 4, 20, 0),
+                            sliver: SliverToBoxAdapter(child: UpdateCard()),
+                          ),
                         if (last != null && !searching)
                           SliverPadding(
                             padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),

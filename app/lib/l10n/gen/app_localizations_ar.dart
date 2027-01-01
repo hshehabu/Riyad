@@ -275,4 +275,54 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get undo => 'تراجع';
+
+  @override
+  String get updateOffered => 'يتوفر إصدار جديد';
+
+  @override
+  String get updateNow => 'تحديث';
+
+  @override
+  String get updateDownloading => 'جارٍ تنزيل الإصدار الجديد';
+
+  @override
+  String get updateReady => 'الإصدار الجديد جاهز';
+
+  @override
+  String get updateRestart => 'إعادة التشغيل';
+
+  @override
+  String updateDaysLeft(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'بقي $n يومًا للتحديث',
+      few: 'بقيت $n أيام للتحديث',
+      two: 'بقي يومان للتحديث',
+      one: 'بقي يوم واحد للتحديث',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get updateRequired => 'حدِّث التطبيق للمتابعة';
+
+  @override
+  String get updateKeeps => 'يبقى تقدمك ودروسك المنزَّلة كما هي.';
+
+  @override
+  String get whatsNew => 'ما الجديد؟';
+
+  @override
+  String get newSaved =>
+      'ما تستمع إليه يُحفظ في هاتفك لتسمعه لاحقًا بلا إنترنت';
+
+  @override
+  String get newStop => 'إيقاف التنزيل يعمل فورًا';
+
+  @override
+  String get newUpdates => 'يخبرك التطبيق هنا عند صدور إصدار جديد';
+
+  @override
+  String get understood => 'حسنًا';
 }

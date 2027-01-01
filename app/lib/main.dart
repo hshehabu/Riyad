@@ -15,6 +15,7 @@ import 'features/reminder/presentation/reminder_providers.dart';
 import 'features/player/data/lesson_notification.dart';
 import 'features/player/presentation/player_providers.dart';
 import 'features/player/presentation/widgets/kitab_view.dart';
+import 'features/updates/whats_new.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -30,6 +31,7 @@ Future<void> main() async {
     lessons.kutub(), // so the first frame shows the list, not a spinner
     reminder.init(), // and whether a tap on the reminder opened the app
   ).wait;
+  final news = WhatsNew.due(preferences);
 
   final hosts = AudioHosts(preferences);
   runApp(
@@ -41,7 +43,7 @@ Future<void> main() async {
         reminderNotificationsProvider.overrideWithValue(reminder),
         lessonsRepositoryProvider.overrideWithValue(lessons),
       ],
-      child: const RiyadApp(),
+      child: RiyadApp(news: news),
     ),
   );
   unawaited(hosts.refreshAtStart()); // the remembered addresses are used meanwhile
